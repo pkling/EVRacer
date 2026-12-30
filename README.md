@@ -6,7 +6,7 @@ A browser time trial: three electric cars, two electric motorcycles, one 6.1 km 
 ![Bay bridge at 340 km/h](docs/bridge.jpg)
 ![Choosing a vehicle](docs/garage.jpg)
 
-Play it at https://pkling.github.io/EVRacer/. Every push to `main` tests, builds and deploys the site (`.github/workflows/pages.yml`).
+Play it at https://pkling.github.io/EVRacer/. Every push to `main` tests, builds and deploys the site (`.github/workflows/pages.yml`); pull requests run the same tests (`.github/workflows/test.yml`).
 
 ## Run
 
