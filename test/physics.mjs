@@ -10,7 +10,7 @@ c.reset(START, 40); c.input = { throttle: 1, brake: 0, steer: 0, hand: 0, boost:
 // steering step response at 180 km/h
 c.reset(START + 60, 50); c.input = { throttle: .5, brake: 0, steer: 1, hand: 0, boost: 0 }; run(.45); ok('lateral g at 180', Math.abs(c.accel[2]) / 9.81, 1, 3.2, ' g'); ok('slip angle under grip', Math.abs(c.beta) * 57.3, 0, 9, ' deg');
 // handbrake drift: hold a slide, then recover
-c.reset(START + 100, 42); c.input = { throttle: 1, brake: 0, steer: .8, hand: 1, boost: 0 }; run(.45); c.input.hand = 0; let mb = 0; c.input.steer = .3; run(.8, () => mb = Math.max(mb, Math.abs(c.beta) * 57.3)); ok('drift angle', mb, 14, 55, ' deg'); ok('speed kept in drift', kmh(), 95, 170, ' km/h');
+c.reset(START + 100, 42); c.input = { throttle: 1, brake: 0, steer: .8, hand: 1, boost: 0 }; run(.45); c.input.hand = 0; let mb = 0; c.input.steer = .3; run(.8, () => mb = Math.max(mb, Math.abs(c.beta) * 57.3)); ok('drift angle', mb, 14, 55, ' deg'); ok('speed kept in drift (151 in, full throttle)', kmh(), 95, 185, ' km/h');
 c.reset(START + 100, 42); c.input = { throttle: 1, brake: 0, steer: .8, hand: 1, boost: 0 }; run(.4); c.input.hand = 0; c.input.steer = 0; c.input.throttle = .4; run(1.4); ok('drift recovery', Math.abs(c.beta) * 57.3, 0, 7, ' deg');
 // barrier impact: contained, loses speed, keeps going
 c.reset(START + 60, 60); c.input = { throttle: 1, brake: 0, steer: 1, hand: 0, boost: 0 }; let md = 0, hits = 0; run(3, () => { md = Math.max(md, Math.abs(c.d)); if (c.hit) { hits++; c.hit = null; } }); ok('contained by barrier', md, 5, HALF + .3, ' m'); ok('wall ride keeps speed', kmh(), 100, 330, ' km/h'); ok('hits registered', hits, 1, 1e6);

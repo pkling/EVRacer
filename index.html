@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Neon Apex</title>
+<meta name="claude:search" content="A browser racing game: drive an electric hypercar through a rain-soaked neon megacity at night, on one six-kilometre street circuit. Photorealistic 3D time trial with drifting, boost, wet reflections and a chase camera, playable with keyboard, gamepad or touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#05060a;color:#f4f8ff;overflow:hidden;font:500 16px/1.4 "Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:dark;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}#view,#hud{position:fixed;inset:0;width:100%;height:100%}#hud{pointer-events:none}
+#load{position:fixed;inset:0;background:#05060a;display:flex;flex-direction:column;justify-content:flex-end;padding:6vmin;z-index:3}#load[hidden]{display:none}
+#stage{font-size:18px;margin-bottom:14px}#track{height:3px;background:#1d2230}#bar{height:3px;background:#ff2f55;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#title{position:fixed;inset:0;display:none;flex-direction:column;justify-content:flex-end;padding:6vmin;background:linear-gradient(0deg,rgba(3,4,9,.86),rgba(3,4,9,0) 55%)}
+body[data-mode=title] #title{display:flex}body[data-mode=title] #hud{opacity:0}
+#mark{width:min(760px,88vw);height:auto;margin:0 0 22px -2.4vmin}
+.row{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:center}
+#go{font:inherit;font-size:20px;font-weight:650;color:#fff;background:#e8133f;border:0;padding:15px 46px;min-height:52px;cursor:pointer;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}#go:hover{background:#ff2f55}#go:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+dl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}dl div{display:flex;gap:9px}dt{color:#fff}dd{color:#a9b4c8}
+#note{margin-top:16px;font-size:14px;color:#ffb27a}
+#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:22px;gap:12px}#touch div{display:flex;gap:12px}
+#touch button{width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,22,.35);color:#fff;font:600 14px system-ui;touch-action:none}
+@media(pointer:coarse){body[data-mode=race] #touch{display:flex}dl{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas><canvas id="hud"></canvas>
+<div id="touch"><div><button data-t="l">Left</button><button data-t="r">Right</button></div><div><button data-t="b">Brake</button><button data-t="h">Drift</button><button data-t="x">Boost</button></div></div>
+<main id="title">
+  <canvas id="mark" role="img" aria-label="Neon Apex"></canvas>
+  <div class="row"><button id="go">Drive</button>
+  <dl><div><dt>W A S D / arrows</dt><dd>drive</dd></div><div><dt>Space</dt><dd>drift</dd></div><div><dt>Shift</dt><dd>boost</dd></div><div><dt>R</dt><dd>reset</dd></div><div><dt>M</dt><dd>sound</dd></div><div><dt>Esc</dt><dd>menu</dd></div></dl></div>
+  <p id="note"></p>
+</main>
+<div id="load"><p id="stage">Starting</p><div id="track"><div id="bar"></div></div></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

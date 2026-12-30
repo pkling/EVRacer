@@ -1,0 +1,12 @@
+// Renders deterministic gameplay frames through real WebGPU (software adapter) for visual review.
+// node test/shots.cjs <outdir> <WxH> name:s:speed[:input][:cam] ...
+const { chromium } = require(process.env.PW || 'playwright');
+(async () => { const [out, size, ...L] = process.argv.slice(2), [w, h] = size.split('x').map(Number);
+  const b = await chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), p = await b.newPage({ viewport: { width: w, height: h } }); const seen = new Set();
+  p.on('console', m => { const t = m.text(); if (m.type() !== 'debug' && !/vite/.test(t) && !seen.has(t.slice(0, 200))) { seen.add(t.slice(0, 200)); console.log(m.type(), t.slice(0, 1800)); } }); p.on('pageerror', e => console.log('PAGEERROR', e.stack.slice(0, 900)));
+  await p.goto((process.env.URL || 'http://localhost:5173/') + '?test&fixed&q=' + (process.env.Q || 'high')); await p.waitForFunction('window.__ready', null, { timeout: 90000 });
+  for (const l of L) { const [n, s, v, inp = '', cam = ''] = l.split(':'), t0 = Date.now();
+    await p.evaluate(async ([s, v, inp, cam]) => { const g = __game, { car } = g; g.race.demo = true; g.chase = cam === ''; if (cam) g.shot(...cam.split(',').map(Number)); g.fx.reset(); car.reset(+s, +v); const { autopilot } = await import('/src/physics.js').catch(() => ({})); for (let i = 0; i < 50; i++) g.tick(1 / 60, false);
+      if (inp) { g.race.demo = false; g.race.count = 0; addEventListener; const hold = inp.split('+'); hold.forEach(k => dispatchEvent(new KeyboardEvent('keydown', { code: k }))); for (let i = 0; i < 34; i++) g.tick(1 / 60, false); for (let i = 0; i < 6; i++) g.tick(1 / 60); hold.forEach(k => dispatchEvent(new KeyboardEvent('keyup', { code: k }))); } else for (let i = 0; i < 7; i++) g.tick(1 / 60); await g.renderer.backend.device?.queue.onSubmittedWorkDone(); }, [s, v, inp, cam]);
+    await p.waitForTimeout(300); await p.screenshot({ path: `${out}/${n}.png` }); console.log(n, Date.now() - t0, 'ms', JSON.stringify(await p.evaluate(() => { const s = __game.stats(); return { v: __game.car.speed * 3.6 | 0, ...s, info: { calls: s.info.drawCalls, tris: s.info.triangles } }; }))); }
+  await b.close(); })().catch(e => { console.error(e); process.exit(1); });
