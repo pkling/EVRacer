@@ -68,3 +68,7 @@ npm test                       # bridge cable clearances and vehicle dynamics, h
 node test/flow.cjs /tmp        # full game flow against `npx vite preview`
 node test/shots.cjs /tmp 960x540 shot:5900:60   # review frames against `npm run dev`
 ```
+
+## Licence
+
+The code, models, signs and pictures in this repository are under the [MIT License](LICENSE). The published game includes [three.js](https://threejs.org) (MIT), whose notice is in [`public/THIRD-PARTY-NOTICES.txt`](public/THIRD-PARTY-NOTICES.txt) and linked from the title screen. `npm test` fails if that notice is missing or out of date.
