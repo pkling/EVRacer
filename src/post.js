@@ -39,7 +39,7 @@ export function buildPost(renderer, scene, camera, { samples = 4, taps = 10 } = 
     let y = aces(x.mul(1.35)); const lum = dot(y, vec3(.2126, .7152, .0722)); y = mix(vec3(lum), y, 1.12); y = mix(y, y.mul(vec3(.94, 1.0, 1.10)), smoothstep(.4, 0, lum)); y = clamp(y, 0, 1);
     y = select(y.lessThanEqual(vec3(.0031308)), y.mul(12.92), pow(max(y, 1e-5), vec3(1 / 2.4)).mul(1.055).sub(.055)); return vec4(y, 1); });
   const ldr = rtt(film()), pipe = new THREE.RenderPipeline(renderer); pipe.outputColorTransform = false;
-  pipe.outputNode = Fn(() => { const a = fxaa(ldr), n = fract(sin(dot(screenCoordinate.xy.add(fract(U.time).mul(917)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(.5); return vec4(a.rgb.add(n.mul(.026).mul(P.grain)).mul(P.fade), 1); })();
+  pipe.outputNode = Fn(() => { const a = fxaa(ldr), n = fract(sin(dot(screenCoordinate.xy.add(fract(U.time).mul(917)), vec2(12.9898, 78.233))).mul(43758.5453)).sub(.5); return vec4(a.rgb.add(n.mul(.015).mul(P.grain)).mul(P.fade), 1); })();
   const vp = new THREE.Matrix4(), pvp = new THREE.Matrix4(); let has = false;
   return { P, pipe, sp, render(dt) { camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (!has) { pvp.copy(vp); has = true; } P.prevVP.value.copy(pvp); P.invVP.value.copy(vp).invert(); P.camP.value.copy(camera.position); pvp.copy(vp); pipe.render(); }, cut() { has = false; } };
 }
