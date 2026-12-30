@@ -5,6 +5,8 @@ A browser time trial: one electric hypercar, one 6.1 km street circuit, one rain
 ![Drifting the hairpin](docs/drift.jpg)
 ![Bay bridge at 340 km/h](docs/bridge.jpg)
 
+Play it at https://pkling.github.io/EVRacer/. Every push to `main` tests, builds and deploys the site (`.github/workflows/pages.yml`).
+
 ## Run
 
 ```bash
