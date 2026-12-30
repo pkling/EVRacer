@@ -1,8 +1,8 @@
-// Wet asphalt with planar reflections on a plane that follows the road under the car, plus barriers, deck and fence.
+// Wet asphalt with planar reflections on a plane that follows the road under the car.
 import * as THREE from 'three/webgpu';
-import { attribute, positionWorld, positionGeometry, cameraPosition, vec2, vec3, vec4, float, Fn, normalize, dot, floor, fract, fwidth, smoothstep, mix, max, min, abs, select, texture, step, sin, exp, pow, sign, length, uv, screenUV, screenCoordinate, varying, atan, sqrt, cos } from 'three/tsl';
-import { U, NL, noise, hash, hash3, haze, transmit, fogged, lampDiffuse, lampSpec, LAYER, neonColor } from './common.js';
-import { T, HALF, LAMP, frame, at, START, TUNNEL, inRange, lampColor } from './track.js';
+import { attribute, positionWorld, cameraPosition, vec2, vec3, vec4, float, Fn, normalize, dot, floor, fract, fwidth, smoothstep, mix, max, min, abs, select, texture, step, sin, exp, pow, length, uv, screenUV, screenCoordinate, varying, sqrt } from 'three/tsl';
+import { U, noise, hash, hash3, haze, fogged, LAYER } from './common.js';
+import { T, HALF, LAMP, frame, START, TUNNEL, inRange, lampColor } from './track.js';
 
 export class Mirror { // reflection camera; copes with sloped and banked road by re-fitting its plane every frame
   constructor(scale = .5) { this.scale = scale; this.rt = new THREE.RenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 0 }); this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; this.rt.texture.generateMipmaps = true; this.cam = new THREE.PerspectiveCamera(); this.cam.layers.enable(LAYER.CAR); this.n = new THREE.Vector3(0, 1, 0); this.p = new THREE.Vector3(); this.a = new THREE.Vector3(); this.b = new THREE.Vector3(); this.m = new THREE.Matrix4(); this.pl = new THREE.Plane(); this.c = new THREE.Vector4(); this.q = new THREE.Vector4(); this.size = new THREE.Vector2(); }
@@ -70,30 +70,5 @@ export function buildRoad(scene, mirror) {
   })();
   const road = new THREE.Mesh(g, m); road.frustumCulled = false; road.name = 'road'; road.renderOrder = -2; scene.add(road);
 
-  // ---- barrier + deck, swept profile. columns: d offset from HALF, height, part
-  const prof = [[0, 0, 0], [.02, .16, 0], [.10, .34, 0], [.17, .80, 0], [.17, .80, 1], [.175, .87, 1], [.175, .87, 0], [.20, 1.02, 0], [.42, 1.02, 0], [.46, .05, 0], [.46, .05, 2], [1.9, .05, 2], [1.9, .05, 0], [1.9, -.5, 0], [1.6, -1.1, 3], [-HALF, -1.6, 3]];
-  const bp = [], bn = [], bu = [], bx = [], bi = []; const bt = T.N / 2;
-  for (const side of [-1, 1]) for (let k = 0; k < prof.length - 1; k++) { if (prof[k][0] === prof[k + 1][0] && prof[k][1] === prof[k + 1][1]) continue; const [d0, h0, p0] = prof[k], [d1, h1] = prof[k + 1], part = Math.max(p0, k >= 13 ? 3 : 0), nl = Math.hypot(d1 - d0, h1 - h0), nd = -(h1 - h0) / nl, nh = (d1 - d0) / nl, o = bp.length / 3;
-    for (let i = 0; i <= bt; i++) { frame(i * 2, f); for (const [d, h] of [[d0, h0], [d1, h1]]) { const D = side * (HALF + d); bp.push(f.x + f.rx * D + f.ux * h, f.y + f.ry * D + f.uy * h, f.z + f.rz * D + f.uz * h); const a = side * nd; bn.push(f.rx * a + f.ux * nh, f.ry * a + f.uy * nh, f.rz * a + f.uz * nh); bu.push(h, i * 2); bx.push(part, side, f.k, inRange(i * 2 % T.N, TUNNEL) ? 1 : 0); } if (i < bt) { const a = o + i * 2; side > 0 ? bi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) : bi.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } } }
-  // fence: posts and two rails, the parallax that sells speed
-  const boxAt = (s, d, h, hs, hd, hh, part, side) => { frame(s, f); const o = bp.length / 3; for (const [q, ax] of [[1, 0], [-1, 0], [1, 1], [-1, 1]]) for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const ls = ax ? u * hs * q : q * hs, ld = ax ? q * hd : -u * hd * q, lh = h + w * hh, D = side * d + ld; bp.push(f.x + f.rx * D + f.ux * lh + f.tx * ls, f.y + f.ry * D + f.uy * lh + f.ty * ls, f.z + f.rz * D + f.uz * lh + f.tz * ls); const a = ax ? 0 : q, b = ax ? q : 0; bn.push(f.tx * a + f.rx * b, f.ty * a + f.ry * b, f.tz * a + f.rz * b); bu.push(lh, s); bx.push(part, side, 0, 0); } for (let k = 0; k < 4; k++) bi.push(o + k * 4, o + k * 4 + 1, o + k * 4 + 2, o + k * 4, o + k * 4 + 2, o + k * 4 + 3); };
-  for (let s = 0; s < T.N; s += 4) if (!inRange(s, TUNNEL)) for (const side of [-1, 1]) boxAt(s, HALF + .34, 1.62, .045, .05, .62, 4, side);
-  for (const side of [-1, 1]) for (const h of [1.42, 1.80, 2.2]) for (const [dd, dh, na, nb] of [[-.03, 0, -1, 0]]) { const o = bp.length / 3; let run = -1; for (let i = 0; i <= bt; i++) { const tn = inRange(i * 2 % T.N, TUNNEL); frame(i * 2, f); const D = side * (HALF + .34 + dd); for (const w of [-.035, .035]) { const lh = h + w * (tn ? 0 : 1); bp.push(f.x + f.rx * D + f.ux * lh, f.y + f.ry * D + f.uy * lh, f.z + f.rz * D + f.uz * lh); bn.push(-f.rx * side, -f.ry * side, -f.rz * side); bu.push(lh, i * 2); bx.push(4, side, 0, 0); } if (i < bt) { const a = o + i * 2; bi.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
-  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(bn, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2)); bg.setAttribute('bx', new THREE.Float32BufferAttribute(bx, 4)); bg.setIndex(bi);
-  const bm = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); bm.fog = false;
-  bm.colorNode = Fn(() => {
-    const P = positionWorld, u = varying(uv()), h = u.x, s = u.y, B = varying(attribute('bx', 'vec4')), part = floor(B.x.add(.5)), N1 = normalize(varying(attribute('normal', 'vec3'))), V = normalize(cameraPosition.sub(P)), N = N1.mul(sign(dot(N1, V))).toVar();
-    const n = noise(vec2(s.mul(.09), h.mul(.4))), n2 = noise(vec2(s.mul(.6), h.mul(.9))), fs = max(fwidth(s), .003), joint = smoothstep(fs.add(.025), 0, abs(fract(s.div(4)).sub(.5)).mul(4)).mul(smoothstep(1.4, .3, fs));
-    const alb = mix(vec3(.17, .172, .18), vec3(.075, .07, .068), smoothstep(.35, .75, n.r).mul(.7).add(smoothstep(.5, 0, h).mul(.35))).mul(n2.g.mul(.3).add(.8)).mul(joint.mul(.8).oneMinus());
-    const L = lampDiffuse(P, N), wet = pow(float(1).sub(max(dot(N, V), 0)), 4).mul(.6).add(.04), R = V.negate().sub(N.mul(dot(V.negate(), N).mul(2)));
-    const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(U.nose.x), beam = smoothstep(.55, .12, abs(c.z).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(30).div(hx.mul(hx).mul(.04).add(12)).mul(U.head), rr = c.sub(vec3(U.glow.x, .7, 0)), red = vec3(1, .03, .03).mul(U.brake.mul(2.4).add(.5)).div(dot(rr, rr).add(.4));
-    const lit = alb.mul(L.add(vec3(.8, .9, 1).mul(beam)).add(red).add(haze(vec3(0, .3, 0)).mul(1.4)).add(U.tunnel.mul(U.lampC.element(0).xyz).mul(.008))).add(haze(R).mul(wet)).add(lampSpec(P, N, V, float(.35)).mul(.05));
-    // chevrons on the outside of bends, brighter the tighter the corner
-    const bend = smoothstep(.0024, .006, abs(B.z)).mul(step(B.z.mul(B.y), 0)), dirS = sign(B.z).mul(B.y), ph = fract(s.div(2.6).sub(abs(h.sub(.55)).mul(1.5)).sub(U.time.mul(.9))), chev = smoothstep(.42, .46, ph).mul(smoothstep(.96, .92, ph)).mul(step(.36, h)).mul(step(h, .76)).mul(step(part, .5)).mul(bend);
-    const lampc = U.lampC.element(0).xyz, pulse = pow(fract(s.div(48).sub(U.time.mul(1.9))), 6).mul(3).add(1), led = mix(vec3(.05, .62, 1), vec3(1, .06, .32), smoothstep(-.002, .002, B.z.mul(B.y).negate().sub(.0022)));
-    const out = select(part.equal(1), led.mul(3.4).mul(pulse), select(part.equal(3), alb.mul(.35).mul(vec3(.12, .08, .13)), select(part.equal(4), vec3(.05, .052, .058).mul(L.mul(1.6).add(haze(vec3(0, .3, 0)).mul(2)).add(red)).add(lampSpec(P, N, V, float(.3)).mul(.12)).add(haze(R).mul(wet)), lit.add(mix(vec3(1, .36, .02), vec3(1, .05, .05), smoothstep(.006, .009, abs(B.z))).mul(chev).mul(3.6)))));
-    return vec4(fogged(out, P), 1);
-  })();
-  const bar = new THREE.Mesh(bg, bm); bar.frustumCulled = false; bar.name = 'barrier'; bar.renderOrder = -3; scene.add(bar);
-  return { road, bar };
+  return { road };
 }

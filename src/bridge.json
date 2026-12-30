@@ -1,0 +1,6 @@
+{
+  "note": "Cable-stayed bridge dimensions in metres, read by blender/city.py (tower) and src/bridge.js (cables). A tower leg stands straight at footY up to kneeZ, then leans in to headY at headZ.",
+  "footY": 13.2, "kneeZ": 20, "headY": 2.9, "headZ": 76,
+  "stays": 11, "topZ": 71, "topStep": 3.3, "attachX": 1.35,
+  "firstS": 16, "stepS": 10.8, "anchorD": 2.6, "anchorH": 0.55, "stayLength": 40
+}

@@ -1,9 +1,10 @@
 // City layout + the architecture shader (interior-mapped windows, wet cladding, neon, animated screens).
 import * as THREE from 'three/webgpu';
-import { attribute, positionLocal, normalLocal, positionWorld, cameraPosition, vec2, vec3, vec4, float, Fn, If, varying, normalize, cross, dot, floor, fract, fwidth, smoothstep, mix, max, min, abs, select, texture, step, sin, exp, reflect, pow, sign, length, uv, clamp, modelWorldMatrix } from 'three/tsl';
-import { U, noise, hash, hash3, neonColor, haze, transmit, fogged, lampDiffuse, LAYER } from './common.js';
-import { T, HALF, LAMP, frame, at, nearest, TUNNEL, BRIDGE, START, HAIRPIN, inRange, wrapS, lampColor } from './track.js';
-import { signAtlas } from './glyphs.js';
+import { attribute, positionLocal, normalLocal, positionWorld, cameraPosition, vec2, vec3, vec4, float, Fn, If, varying, normalize, cross, dot, floor, fract, fwidth, smoothstep, mix, max, min, abs, select, texture, step, sin, exp, reflect, pow, sign, length, uv } from 'three/tsl';
+import { U, noise, hash, hash3, neonColor, haze, fogged, lampDiffuse } from './common.js';
+import { T, HALF, LAMP, frame, at, nearest, TUNNEL, START, HAIRPIN, inRange, wrapS, lampColor } from './track.js';
+import { TOWERS, STAYS, DIM } from './bridge.js';
+import { buildBarrier } from './barrier.js';
 
 const qrot = (q, v) => { const t = cross(q.xyz, v).mul(2); return v.add(t.mul(q.w)).add(cross(q.xyz, t)); };
 export const BAY = [1290, 600, 760, 640];
@@ -20,7 +21,7 @@ export function cityMaterial(atlas) {
     const side = abs(N.y).lessThan(.7), wc = select(side, vec2(P.x.mul(N.z).sub(P.z.mul(N.x)), P.y), P.xz).toVar();
     const n1 = noise(wc.mul(vec2(.021, .012))).toVar(), n2 = noise(wc.mul(.17)).toVar(), glowN = noise(P.xz.mul(.0021)).toVar();
     const fw = max(fwidth(uvw), 1e-4).toVar(), fwc = max(fwidth(wc), 1e-4).toVar();
-    const kind = floor(prm.mul(4)).toVar(), shift = select(kind.lessThan(1.5), floor(S.x.mul(4)).mul(.25), floor(S.x.mul(16)).mul(.0625));
+    const kind = floor(prm.mul(4)).toVar(), shift = select(S.w.lessThan(-.5), 0, select(kind.lessThan(1.5), floor(S.x.mul(4)).mul(.25), floor(S.x.mul(16)).mul(.0625)));   // track furniture (w = -1) always shows its own sign
     const sg = texture(atlas, vec2(uvw.x.add(shift), uvw.y)).rgb.toVar();
     const out = vec3(0).toVar(), R = reflect(V.negate(), N).toVar(), fres = pow(float(1).sub(max(dot(N, V), 0)), 5).mul(.92).add(.045).toVar();
     // light rising from the streets, tinted by district
@@ -84,8 +85,24 @@ export function trackQuat(f, flat = false) { // kit local: +x along the track, +
   _m.makeBasis(X, Y, Z); return new THREE.Quaternion().setFromRotationMatrix(_m);
 }
 
-export function buildCity(gltf, scene) {
-  const atlas = signAtlas(), mat = cityMaterial(atlas), G = {}; gltf.scene.traverse(o => { if (o.isMesh) G[o.name] = o.geometry; });
+// One geometry per tower holding all its cables. The modelled cable keeps its sockets at both ends and only its middle is stretched.
+function stayGeometry(src, tower) {
+  const f = frame(tower), list = STAYS.filter(s => s.tower === tower), P = src.attributes.position, N = src.attributes.normal, C = src.attributes.color, I = src.index, n = P.count, half = DIM.stayLength / 2, pos = new Float32Array(n * 3 * list.length), nor = new Float32Array(pos.length), col = new Float32Array(n * 4 * list.length), idx = new Uint32Array(I.count * list.length), a = new THREE.Vector3(), d = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3(), v = new THREE.Vector3();
+  list.forEach((st, k) => { a.set(st.a[0] - f.x, st.a[1] - f.y, st.a[2] - f.z); d.set(st.b[0] - st.a[0], st.b[1] - st.a[1], st.b[2] - st.a[2]); const L = d.length(); d.divideScalar(L); w.crossVectors(d, v.set(0, 1, 0)).normalize(); u.crossVectors(w, d);
+    for (let i = 0; i < n; i++) { const x = P.getX(i), o = (k * n + i) * 3; v.copy(a).addScaledVector(d, x > half - .01 ? x + L - DIM.stayLength : x).addScaledVector(u, P.getY(i)).addScaledVector(w, P.getZ(i)).toArray(pos, o); v.set(0, 0, 0).addScaledVector(d, N.getX(i)).addScaledVector(u, N.getY(i)).addScaledVector(w, N.getZ(i)).toArray(nor, o); col.set([C.getX(i), C.getY(i), C.getZ(i), 1], (k * n + i) * 4); }
+    for (let i = 0; i < I.count; i++) idx[k * I.count + i] = I.getX(i) + k * n; });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); return g;
+}
+// cables near ground that buildings and billboards must keep clear of: [x, y, z] every few metres
+const STRUNG = STAYS.flatMap(({ a, b }) => Array.from({ length: 13 }, (_, i) => a.map((v, k) => v + (b[k] - v) * i / 12)));
+
+// air traffic lanes: start x, height, start z, direction x, z; each runs LANE metres and towers taller than the lane leave it a corridor
+export const LANE = 3400, LANES = [[-1500, 95, 380, 1, 0], [-1500, 120, 392, -1, 0], [450, 130, -900, 0, 1], [466, 150, -900, 0, -1], [-1500, 170, -140, 1, 0], [-640, 110, -900, 0, 1], [-628, 128, -900, 0, -1], [600, 190, -900, .25, .97], [-1500, 85, 1110, 1, .08], [1480, 140, -900, 0, 1]];
+const CORRIDOR = LANES.map(([x, y, z, dx, dz]) => { const l = Math.hypot(dx, dz); return { x: x + 2.5, y, z: z + 2.5, dx: Math.abs(dx) / l, dz: Math.abs(dz) / l }; });
+
+export function buildCity(gltf, scene, atlas) {
+  const mat = cityMaterial(atlas), G = {}; gltf.scene.traverse(o => { if (o.isMesh) G[o.name] = o.geometry; });
+  TOWERS.forEach((s, i) => { G['p_pylon_stays' + i] = stayGeometry(G.p_stay, s); });
   const items = {}; const put = (n, x, y, z, s, q, seed) => (items[n] ??= []).push({ x, y, z, s, q, seed, r: G[n].boundingSphere?.radius ?? 1 });
   for (const n in G) { G[n].computeBoundingSphere(); G[n].computeBoundingBox(); }
   let sd = 1234; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, pick = a => a[(r() * a.length) | 0];
@@ -95,6 +112,8 @@ export function buildCity(gltf, scene) {
   const tryPlace = (n, x, z, s, yaw, gap = 0) => {
     if (inBay(x, z, 30)) return false; const b = G[n].boundingBox, hx = Math.max(b.max.x, -b.min.x) * s, hz = Math.max(b.max.z, -b.min.z) * s, c = Math.cos(yaw), si = Math.sin(yaw), rad = Math.min(hx, hz);
     for (let i = 0; i < T.N; i += 5) { const dx = T.X[i] - x, dz = T.Z[i] - z; if (dx * dx + dz * dz > 12000) continue; const lx = Math.abs(dx * c - dz * si), lz = Math.abs(dx * si + dz * c); if (lx < hx + HALF + 3.4 + gap && lz < hz + HALF + 3.4 + gap && Math.hypot(Math.max(lx - hx, 0), Math.max(lz - hz, 0)) < HALF + 3.4 + gap) return false; }
+    for (const p of STRUNG) { const dx = p[0] - x, dz = p[2] - z; if (Math.hypot(Math.max(Math.abs(dx * c - dz * si) - hx, 0), Math.max(Math.abs(dx * si + dz * c) - hz, 0)) < 2.5) return false; }
+    for (const l of CORRIDOR) { if (b.max.y * s < l.y - 5) continue; const px = l.x - x, pz = l.z - z; if (Math.abs(px * l.dz - pz * l.dx) > Math.hypot(hx, hz) + 9) continue; const u = -(px * l.dx + pz * l.dz); for (let k = -90; k <= 90; k += 6) { const dx = px + l.dx * (u + k), dz = pz + l.dz * (u + k); if (Math.abs(dx * c - dz * si) < hx + 6 && Math.abs(dx * si + dz * c) < hz + 6) return false; } }
     for (const p of placed) if ((p[0] - x) ** 2 + (p[1] - z) ** 2 < (p[2] + rad) ** 2 * .92) return false;
     placed.push([x, z, rad]); put('b_' + n.slice(2), x, r() * -3, z, s, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), seed()); return true;
   };
@@ -113,11 +132,12 @@ export function buildCity(gltf, scene) {
   const prop = (n, s, d = 0, h = 0, seed = [0, 0, 0, -1], flip = false, scale = 1, flat = false) => { const f = frame(s), p = at(s, d, h), q = trackQuat(f, flat); if (flip) q.multiply(_q.setFromAxisAngle(Y.set(0, 1, 0), Math.PI)); put(n, p[0], p[1], p[2], scale, q.clone(), seed); };
   for (let s = 0; s < T.N; s += LAMP / 2) if (!inRange(s, TUNNEL)) { const c = lampColor(s), even = Math.round(s / (LAMP / 2)) % 2 === 0; prop('p_lamp', s, (even ? 1 : -1) * (HALF + 1.5), 0, [...c, -1], even); }
   for (let s = TUNNEL[0] + 7; s <= TUNNEL[1]; s += 14) prop('p_tunnel', s, 0, 0, [...lampColor(s), -1]);
-  const gants = []; for (let s = 150; s < T.N; s += 196) if (!inRange(s, [TUNNEL[0] - 30, TUNNEL[1] + 30]) && Math.abs(s - START) > 90) { prop('p_gantry', s, 0, 0, [0, 0, 0, -1]); gants.push(s); }
-  for (const k of [.2, .5, .8]) prop('p_pylon', BRIDGE[0] + (BRIDGE[1] - BRIDGE[0]) * k, 0, 0, [0, 0, 0, -1], false, 1);
+  const gants = []; for (let s = 150; s < T.N; s += 196) if (!inRange(s, [TUNNEL[0] - 30, TUNNEL[1] + 30]) && Math.abs(s - START) > 90) { prop('p_gantry', s, 0, 0, [...lampColor(s), -1]); gants.push(s); }
+  TOWERS.forEach((s, i) => { const f = frame(s); prop('p_pylon', s, 0, 0, [...lampColor(s), -1], false, 1, true); put('p_pylon_stays' + i, f.x, f.y, f.z, 1, new THREE.Quaternion(), [0, 0, 0, -1]); });
+  for (const st of STAYS) prop('p_anchor', st.s, st.side * (HALF + DIM.anchorD), DIM.anchorH, [0, 0, 0, -1], st.side < 0);
   for (let s = 0; s < T.N; s += 42) if (frame(s).y > 7) prop('p_pier', s, 0, -.4, [0, 0, 0, -1], false, 1, true);
   for (const s of [START + 420, START + 640, 2300, 2520, HAIRPIN[1] + 160, HAIRPIN[1] + 420, 5100, 5420]) if (!inBay(frame(s).x, frame(s).z, 40)) prop('p_skybridge', s, 0, 15 + (s % 7), [r() * .24, .8, r(), .5]);
-  for (let s = 60; s < T.N; s += 118) { const k = T.K[Math.floor(wrapS(s + 30))]; if (!inRange(s, [TUNNEL[0] - 20, TUNNEL[1] + 20])) prop('p_billboard', s, (k > 0 ? -1 : 1) * (HALF + 9.4), -3.2, [r(), 0, 0, 0]); }
+  for (let s = 60; s < T.N; s += 118) { const k = T.K[Math.floor(wrapS(s + 30))]; if (!inRange(s, [TUNNEL[0] - 20, TUNNEL[1] + 20])) { const d = (k > 0 ? -1 : 1) * (HALF + 9.4), sd = [r(), 0, 0, 0], p = at(s, d, 10); if (!STRUNG.some(q => Math.hypot(q[0] - p[0], q[2] - p[2]) < 9.5 && q[1] < p[1] + 12)) prop('p_billboard', s, d, -3.2, sd); } }
   prop('p_start', START, 0, 0, [0, 0, 0, -1]); for (let i = 0; i < 4; i++) prop('p_stand', START + 28 + i * 42, -(HALF + 4), -.6, [0, 0, 0, -1], true);
 
   // automatic LOD: triangles ordered by visual weight, distant towers draw only the heaviest ones
@@ -127,11 +147,15 @@ export function buildCity(gltf, scene) {
   const meshes = [], groups = []; let tris = 0, count = 0; const LODD = 380;
   for (const n in items) { const L = items[n], big = n[0] === 'b', mk = (geo, far) => { const m = instanced(geo, mat, L.length); m.name = n + (far ? '_lod' : ''); m.renderOrder = big ? 0 : -1; scene.add(m); meshes.push(m); return m; }; groups.push({ list: L, big, name: n, near: mk(G[n], false), far: big ? mk(lodGeo(G[n]), true) : null }); count += L.length; tris += L.length * G[n].index.count / 3; }
   const fill = (m, list) => { const g = m.geometry, A = g.attributes.iA.array, Q = g.attributes.iQ.array, S = g.attributes.iS.array; let n = 0; for (const o of list) { A.set([o.x, o.y, o.z, o.s], n * 4); Q.set([o.q.x, o.q.y, o.q.z, o.q.w], n * 4); S.set(o.seed, n * 4); n++; } g.instanceCount = n; m.visible = n > 0; for (const k of ['iA', 'iQ', 'iS']) g.attributes[k].needsUpdate = true; return n * g.index.count / 3; };
+  // hover traffic: the modelled cars ride inside the light lanes that sky.js draws, on the same clock
+  const fly = instanced(G.p_flyer, mat, 48); fly.name = 'p_flyer'; scene.add(fly); meshes.push(fly);
+  const traffic = (cam, t, cars) => { const list = []; for (const o of cars) { const run = (o.r * LANE + t * o.v) % LANE, st = o.dx + o.dz < -.01 ? LANE : 0, x = o.x + o.dx * run + Math.abs(o.dx) * st, z = o.z + o.dz * run + Math.abs(o.dz) * st, d = Math.hypot(x - cam.x, o.y - cam.y, z - cam.z); if (d < 520) list.push({ x, y: o.y, z, s: 1.55, q: o.q, seed: o.seed, d }); } list.sort((a, b) => a.d - b.d); list.length = Math.min(list.length, 48); fill(fly, list); fly.userData = { nAll: list.length, nMid: list.length, nNear: 0 }; };
+  const barrier = buildBarrier(G, scene); meshes.push(...barrier.meshes);
   const upto = (l, d) => l.findLastIndex(o => o.d < d) + 1;
   // CPU visibility: compact each instance list to what the current view needs, nearest first for early depth rejection
-  const update = (cam, fx, fz) => { let vis = 0; for (const { list, big, name, near, far } of groups) { const max = big ? 2700 : name === 'p_pylon' ? 2500 : 900, keep = [];
+  const update = (cam, fx, fz) => { let vis = 0; for (const { list, big, name, near, far } of groups) { const max = big ? 2700 : name.startsWith('p_pylon') ? 2500 : 900, keep = [];
     for (const o of list) { const dx = o.x - cam.x, dz = o.z - cam.z, d = Math.hypot(dx, dz), R = o.r * o.s; if (d > max + R || (d > 190 + R && dx * fx + dz * fz < d * .42 - R)) continue; o.d = d - R; keep.push(o); }
-    keep.sort((a, b) => a.d - b.d); const cut = far ? upto(keep, LODD) : keep.length, a = keep.slice(0, cut), b = keep.slice(cut); vis += fill(near, a); near.userData = { nAll: a.length, nMid: upto(a, 450), nNear: upto(a, 260) }; if (far) { vis += fill(far, b); far.userData = { nAll: b.length, nMid: upto(b, 1300), nNear: 0 }; } } return vis; };
+    keep.sort((a, b) => a.d - b.d); const cut = far ? upto(keep, LODD) : keep.length, a = keep.slice(0, cut), b = keep.slice(cut); vis += fill(near, a); near.userData = { nAll: a.length, nMid: upto(a, 450), nNear: upto(a, 260) }; if (far) { vis += fill(far, b); far.userData = { nAll: b.length, nMid: upto(b, 1300), nNear: 0 }; } } return vis + barrier.update(cam, fx, fz); };
   const range = k => { for (const m of meshes) { const n = m.userData[k] || 0; m.geometry.instanceCount = n; m.visible = n > 0; } };   // nearest-first lists let each pass draw only the reach it needs
-  return { mat, atlas, update, range, stats: { instances: count, tris }, meshes, G, gants };
+  return { mat, atlas, update, traffic, range, stats: { instances: count, tris }, meshes, G, gants };
 }

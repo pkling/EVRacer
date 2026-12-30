@@ -1,11 +1,12 @@
 """Architecture + trackside kit. Every item is one mesh with uv + colour = (AO, material id / 8, parameter). z up, metres."""
-import sys, os, math, random, numpy as np
+import sys, os, json, math, random, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); os.chdir(os.path.dirname(HERE)); sys.path.insert(0, HERE)
 from lib import *
-PREVIEW = '--preview' in sys.argv; reset()
+PREVIEW = '--preview' in sys.argv; OUT = sys.argv[sys.argv.index('--preview') + 1] if PREVIEW else ''; ONLY = sys.argv[sys.argv.index('--preview') + 2:] if PREVIEW else []; reset()   # --preview <outdir> [name ...]
 PANEL, WIN, NEON, CURTAIN, SIGN, LAMPM, METAL, HOLO = range(8)
 FL, MOD = 3.8, 3.4   # floor height, window module
 R = random.Random(7)
+BR = json.load(open('src/bridge.json'))   # tower and cable dimensions, shared with src/bridge.js
 
 class B:
     def __init__(s): s.V = []; s.F = []; s.UV = []; s.M = []; s.P = []; s.n = 0
@@ -49,11 +50,12 @@ class B:
         q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]; V = [c + t * a * w / 2 + u * b * h / 2 for a, b in q]; U = np.array([(uv[0] + (a + 1) / 2 * uv[2], uv[1] + (b + 1) / 2 * uv[3]) for a, b in q]); f = np.array([(0, 1, 2), (0, 2, 3)])
         s.add(V, f, mat, (kind * .25 + .1), U[f.ravel()])
         if back: s.box(c - n * .35, (.5, w + .7, h + .7), METAL, rot=(0, 0, face))
-    def obj(s, name, ao=14., rays=14, floor=0.):
+    def obj(s, name, ao=14., rays=14, floor=0., tile=0.):
         V = np.concatenate(s.V); F = np.concatenate(s.F); ob = make_object(name, [(V, F, None, 25, np.concatenate(s.UV), None)], None)
         if rays:
             VV, FF = V, F
             if floor is not None: k = len(V); e = 400; VV = np.concatenate([V, [[-e, -e, floor], [e, -e, floor], [e, e, floor], [-e, e, floor]]]); FF = np.concatenate([F, [[k, k + 1, k + 2], [k, k + 2, k + 3]]])
+            if tile: VV, FF = np.concatenate([V, V - [tile, 0, 0], V + [tile, 0, 0]]), np.concatenate([F, F + len(V), F + 2 * len(V)])   # neighbours of a repeating module
             bake_ao(ob, BVHTree.FromPolygons(VV.tolist(), FF.tolist()), ao, rays)
         me = ob.data; at = me.color_attributes['Color']; C = np.ones(F.size * 4, 'f'); at.data.foreach_get('color', C); C = C.reshape(-1, 4); C[:, 1] = np.concatenate(s.M) / 8; C[:, 2] = np.concatenate(s.P); C[:, 3] = 1; at.data.foreach_set('color', C.ravel())
         print(name, len(F)); return ob
@@ -71,6 +73,12 @@ def roof(b, w, d, z, n=7, cx=0, cy=0, mast=True):
         for k in range(3): b.box((x, y, z + h * (.35 + .2 * k)), (2.2 - .4 * k, .12, .12), METAL); b.box((x, y, z + h * (.4 + .2 * k)), (.12, 2.2 - .4 * k, .12), METAL)
 def face_pts(w, d, side): # centre, normal yaw, tangent extent
     return [((0, -d / 2), -math.pi / 2, w), ((w / 2, 0), 0, d), ((0, d / 2), math.pi / 2, w), ((-w / 2, 0), math.pi, d)][side]
+def relief(b, w, d, z0, z1, cx=0, cy=0, every=3, param=.3, deep=.34):
+    """floor slabs and pilasters standing proud of the glazing, on the shader's window grid"""
+    for k in range(math.ceil((z0 + .3) / FL), int((z1 - .3) / FL) + 1): b.box((cx, cy, k * FL + .02), (w + deep * 1.5, d + deep * 1.5, .3), PANEL, param)
+    for sd in range(4):
+        (px, py), yaw, L = face_pts(w, d, sd); n = max(1, round(L / MOD))
+        for k in range(0, n + 1, every): t = (k / n - .5) * L; b.box((cx + px - math.sin(yaw) * t, cy + py + math.cos(yaw) * t, (z0 + z1) / 2), (deep * 2, .46, z1 - z0), PANEL, param, rot=(0, 0, yaw))
 def acs(b, w, d, z0, z1, n, cx=0, cy=0):
     for _ in range(n):
         (px, py), yaw, L = face_pts(w, d, R.randrange(4)); t = round(R.uniform(-.42, .42) * L / MOD) * MOD; z = round(R.uniform(z0, z1) / FL) * FL + .7
@@ -91,7 +99,7 @@ def shopfront(b, w, d, h=7.5):
         (px, py), yaw, L = face_pts(w, d, sd); ca, sa = math.cos(yaw), math.sin(yaw); n = max(2, int(L / 7))
         b.box((px + ca * 1.2, py + sa * 1.2, h), (2.6, L * .96, .35), PANEL, .3, rot=(0, 0, yaw)); b.box((px + ca * 2.5, py + sa * 2.5, h), (.12, L * .96, .22), NEON, R.random(), rot=(0, 0, yaw))
         for i in range(n):
-            t = (i + .5) / n * L - L / 2; x, y = px - sa * t + ca * .25, py + ca * t + sa * .25; b.sign((x + ca * .5, y + sa * .5, h + 2.), L / n * .86, 1.9, 1, R.randrange(16), yaw)
+            t = (i + .5) / n * L - L / 2; x, y = px - sa * t + ca * .25, py + ca * t + sa * .25; b.sign((x + ca * .5, y + sa * .5, h + 2.), L / n * .86, 1.9, 1, R.randrange(8, 16), yaw)
             b.box((x, y, 3.2), (.3, L / n * .8, 4.6), LAMPM, R.random(), rot=(0, 0, yaw))
 def bigsigns(b, w, d, z0, z1, n, cx=0, cy=0):
     for _ in range(n):
@@ -105,7 +113,7 @@ def bigsigns(b, w, d, z0, z1, n, cx=0, cy=0):
 def megablock():
     b = B(); w, d = 34, 28; b.rect(0, 0, w, d, 0, 9, PANEL, .2, cap=False); shopfront(b, w, d); z = 9; k = 0
     while z < 92:
-        h = FL * R.choice([4, 5, 6]); ox, oy = R.uniform(-2.5, 2.5), R.uniform(-2.5, 2.5); ww, dd = w + R.uniform(-5, 3), d + R.uniform(-4, 3); b.rect(ox, oy, ww, dd, z, z + h, WIN, R.choice([.05, .2, .35])); b.ring(rec(ww, dd, ox, oy), z, .5, .7)
+        h = FL * R.choice([4, 5, 6]); ox, oy = R.uniform(-2.5, 2.5), R.uniform(-2.5, 2.5); ww, dd = w + R.uniform(-5, 3), d + R.uniform(-4, 3); b.rect(ox, oy, ww, dd, z, z + h, WIN, R.choice([.05, .2, .35])); b.ring(rec(ww, dd, ox, oy), z, .5, .7); relief(b, ww, dd, z, z + h, ox, oy, R.choice([2, 3, 4]))
         for sd in (0, 1, 2, 3):
             if R.random() < .55: balconies(b, ww, dd, z + FL, z + h, sd, [R.uniform(-.38, .38) for _ in range(2)], .2, ox, oy)
         acs(b, ww, dd, z, z + h - 1, 12, ox, oy); pipes(b, ww, dd, z, z + h, 3, ox, oy); z += h; k += 1
@@ -166,14 +174,14 @@ def diagrid():
     for z in np.arange(10, H, st * 2): b.ring(ngon(6, 20.4), z, 1.2, 1.2)
     b.prism(ngon(6, 14), H, H + 12, WIN, .5, scale=.7); roof(b, 12, 12, H + 12, 3); return b.obj('b_diagrid')
 def slab():
-    b = B(); w, d, H = 52, 18, 104; b.rect(0, 0, w + 4, d + 4, 0, 11, PANEL, .2); shopfront(b, w + 4, d + 4); b.rect(0, 0, w, d, 11, H, WIN, .45)
+    b = B(); w, d, H = 52, 18, 104; b.rect(0, 0, w + 4, d + 4, 0, 11, PANEL, .2); shopfront(b, w + 4, d + 4); b.rect(0, 0, w, d, 11, H, WIN, .45); relief(b, w, d, 11, H, 0, 0, 2)
     for i in range(9): x = (i / 8 - .5) * w; b.box((x, 0, H / 2 + 5), (1.1, d + 2.2, H - 8), PANEL, .3)
     for z in np.arange(11, H, FL * 4): b.box((0, 0, z), (w + 1.4, d + 1.6, .7), PANEL, .4)
     acs(b, w, d, 14, H - 5, 60); pipes(b, w, d, 12, H, 8); b.sign((-8, -d / 2 - 1.6, 62), 30, 30, 0, 1, -math.pi / 2); b.sign((9, d / 2 + 1.6, 58), 30, 30, 0, 4, math.pi / 2); bigsigns(b, w + 2, d + 2, 20, 40, 6); roof(b, w, d, H, 10); return b.obj('b_slab')
 def cantilever():
     b = B(); z = 0; b.rect(0, 0, 20, 20, 0, 128, PANEL, .35); shopfront(b, 20, 20); z = 14; k = 0
     while z < 120:
-        a = k * 1.35; h = FL * R.choice([3, 4]); ox, oy = math.cos(a) * 9, math.sin(a) * 9; w, d = R.uniform(20, 28), R.uniform(18, 25); b.rect(ox, oy, w, d, z, z + h, WIN, R.choice([.1, .55, .9])); b.add([(ox - w / 2, oy - d / 2, z), (ox + w / 2, oy - d / 2, z), (ox + w / 2, oy + d / 2, z), (ox - w / 2, oy + d / 2, z)], [(0, 2, 1), (0, 3, 2)], PANEL, .3)
+        a = k * 1.35; h = FL * R.choice([3, 4]); ox, oy = math.cos(a) * 9, math.sin(a) * 9; w, d = R.uniform(20, 28), R.uniform(18, 25); b.rect(ox, oy, w, d, z, z + h, WIN, R.choice([.1, .55, .9])); b.add([(ox - w / 2, oy - d / 2, z), (ox + w / 2, oy - d / 2, z), (ox + w / 2, oy + d / 2, z), (ox - w / 2, oy + d / 2, z)], [(0, 2, 1), (0, 3, 2)], PANEL, .3); relief(b, w, d, z, z + h, ox, oy, 3, .5)
         b.ring(rec(w, d, ox, oy), z - .2, .7, .8); b.ring(rec(w + .4, d + .4, ox, oy), z - .5, .3, .25, NEON, .08); b.ring(rec(w, d, ox, oy), z + h, .5, 1.); acs(b, w, d, z, z + h, 8, ox, oy); z += h + 2.5; k += 1
     roof(b, 18, 18, 128, 6); return b.obj('b_cantilever')
 def spire():
@@ -186,7 +194,7 @@ def spire():
     for k in range(5): b.prism(ngon(8, 4 - k * .6), z + 6 + k * 9, z + 7 + k * 9, METAL)
     return b.obj('b_spire')
 def market():
-    b = B(); w, d = 30, 18; b.rect(0, 0, w, d, 0, 20, WIN, .3); shopfront(b, w, d); z = 20
+    b = B(); w, d = 30, 18; b.rect(0, 0, w, d, 0, 20, WIN, .3); relief(b, w, d, 9.6, 20, 0, 0, 2); shopfront(b, w, d); z = 20
     for sd in range(4): balconies(b, w, d, 11.4, 20, sd, [-.3, 0, .3])
     acs(b, w, d, 11, 18, 22); pipes(b, w, d, 9, 20, 8); roof(b, w, d, z, 12); b.rect(-6, 2, 12, 10, 20, 31, WIN, .05); bigsigns(b, w, d, 14, 22, 6); b.sign((6, -d / 2 + 2, 27), 13, 13, 0, 3, -math.pi / 2)
     for x in (1, 11): b.tube([(x, -d / 2 + 3, 20), (x, -d / 2 + 3, 26), (x, -d / 2 + 3, 32)], .25, n=5)
@@ -194,7 +202,7 @@ def market():
     for i in range(3): b.tube([(-13 + i * .9, d / 2 + .5, 0), (-13 + i * .9, d / 2 + .5, 10), (-13 + i * .9, d / 2 + .5, 20)], .3)
     return b.obj('b_market')
 def midrise():
-    b = B(); w, d = 26, 24; b.rect(0, 0, w, d, 0, 9, PANEL, .3); shopfront(b, w, d); b.rect(0, 0, w - 2, d - 2, 9, 47, WIN, .15); b.rect(3, -2, w - 11, d - 9, 47, 62, WIN, .35)
+    b = B(); w, d = 26, 24; b.rect(0, 0, w, d, 0, 9, PANEL, .3); shopfront(b, w, d); b.rect(0, 0, w - 2, d - 2, 9, 47, WIN, .15); b.rect(3, -2, w - 11, d - 9, 47, 62, WIN, .35); relief(b, w - 2, d - 2, 9, 47, 0, 0, 2); relief(b, w - 11, d - 9, 47, 62, 3, -2, 2)
     for sd in range(4): balconies(b, w - 2, d - 2, 12.5, 46, sd, [-.33, .02, .36] if sd % 2 else [-.2, .22])
     for x in (-1, 1):
         for y in (-1, 1): b.box((x * (w / 2 - .9), y * (d / 2 - .9), 28), (1.5, 1.5, 38), PANEL, .5)
@@ -231,13 +239,50 @@ def tunnelring():
     for q, r_ in ((.25, .16), (.32, .10), (.38, .10), (math.pi - .25, .16), (math.pi - .33, .12), (1.35, .22), (1.8, .22), (1.5, .1)): y, z = math.cos(q) * rx * .955, cz + math.sin(q) * rz * .955; b.tube([(-L / 2, y, z), (0, y, z), (L / 2, y, z)], r_, METAL, .4, n=7)
     for s in (1, -1): b.sign((3.2, s * (rx - .75), 3.1), 5.6, 1.1, 1, 3, -s * math.pi / 2)
     b.box((0, 0, cz + rz - .7), (3.4, 1.5, .8), METAL, .4); b.tube([(-1.8, 0, cz + rz - 1.3), (0, 0, cz + rz - 1.3), (1.8, 0, cz + rz - 1.3)], .55, METAL, .5, n=14); return b.obj('p_tunnel', 3, 14, None)
+def leg_y(z): return np.interp(z, [BR['kneeZ'], BR['headZ']], [BR['footY'], BR['headY']])
 def pylon():
-    b = B(); H = 74; y = HALF + 3.4
+    """A-frame tower. Its cables are separate (p_stay): the game strings each one to the deck edge where the road really is."""
+    b = B(); H = BR['headZ']; ax = BR['attachX']
     for s in (1, -1):
-        pa = curve([(0, s * y, -60), (0, s * y * 1.05, -10), (0, s * y * 1.08, 14), (0, s * y * .85, 42), (0, s * 3.2, H)], 26); b.tube(pa, 0, PANEL, .5, up=(1, 0, 0), prof=rrect(2.6, 4.2, .5, 2)); b.tube(pa[8:] + [-2.16, 0, 0], .12, NEON, .5, n=4, up=(1, 0, 0)); b.tube(pa[8:] + [2.16, 0, 0], .12, NEON, .5, n=4, up=(1, 0, 0))
-        for i in range(11):
-            for sx in (1, -1): zt = 34 + i * 3.6; yy = np.interp(zt, pa[:, 2], pa[:, 1]); b.tube([(sx * 1.2, yy, zt), (sx * (6 + i * 5), (yy + s * (HALF + 1.6)) / 2, zt / 2 - i * .5), (sx * (12 + i * 11), s * (HALF + 1.6), .6)], .11, METAL, .2, n=4)
-    b.box((0, 0, H), (4.4, 8, 3), PANEL, .5); b.box((0, 0, 24), (3, 2 * y * .98, 1.8), PANEL, .5); b.box((-1.6, 0, 24), (.15, 2 * y * .9, .3), NEON, .5); b.box((0, 0, H + 6), (.4, .4, 10), METAL); b.box((0, 0, H + 11), (1, 1, 1), NEON, 0); return b.obj('p_pylon', 8, 14, None)
+        zs = np.array([-70, -30, -8, 6, 16, 19, 21, 24, 34, 44, 54, 64, H]); pa = np.stack([zs * 0, s * leg_y(zs), zs], 1); w = np.interp(zs, [-70, 0, 20, H], [1.5, 1.25, 1.12, .8]); b.add(*sweep_mesh(pa, rrect(2.1, 3.6, .42, 4), (1, 0, 0), scale=np.stack([w * .92, w], 1)), PANEL, .5)
+        for sx in (1, -1): # light line set in a steel channel up both faces, clear of the road below the knee
+            q = pa[4:] + np.stack([sx * (w[4:] * 1.8 + .02), 0 * w[4:], 0 * w[4:]], 1); b.tube(q, 0, METAL, .4, up=(1, 0, 0), prof=rrect(.52, .16, .05, 2)); b.tube(q + [sx * .09, 0, 0], .085, NEON, .5, n=5, up=(1, 0, 0))
+        for z in (3, 11, 29, 39): k = np.interp(z, zs, w); b.box((0, s * leg_y(z), z), (3.72 * k, 2.16 * k, .5), METAL, .4)        # pour joints
+        for i in range(BR['stays']): # anchor boxes, one pair per cable
+            z = BR['topZ'] - i * BR['topStep']; y = s * leg_y(z)
+            for sx in (1, -1): b.box((sx * (ax - .05), y, z), (.9, .62, .8), METAL, .3, rot=(0, sx * .35, 0)); b.tube([(sx * ax, y, z), (sx * (ax + .3), y, z - .12), (sx * (ax + .62), y, z - .24)], .2, METAL, .4, n=10)
+        for k in range(26): z = 1.2 + k * .7; b.box((0, s * (leg_y(z) + 1.32), z), (.6, .05, .05), METAL)          # service ladder
+        for x in (-.3, .3): b.box((x, s * (BR['footY'] + 1.32), 10), (.06, .06, 18.6), METAL)
+        b.box((0, s * (BR['footY'] + 1.9), 19.6), (3.4, 1.7, .14), METAL); b.box((0, s * (BR['footY'] + 2.7), 20.2), (3.4, .06, 1.), METAL, .2)
+        b.box((0, s * BR['footY'], -3.4), (6.2, 4.4, 2.6), PANEL, .5)
+        for sx in (1, -1): b.box((sx * 2.4, s * (BR['footY'] - .2), 21.2), (.5, .5, .4), METAL); b.box((sx * 2.5, s * (BR['footY'] - .3), 21.5), (.36, .42, .1), LAMPM, .5)   # floodlights
+    zc = 22.5; yc = leg_y(zc); b.box((0, 0, zc), (2.6, 2 * yc, 1.9), PANEL, .5); b.box((0, 0, zc + 1.), (3., 2 * yc - 1.6, .16), METAL); b.box((0, 0, -3.2), (3.4, 2 * BR['footY'], 2.), PANEL, .5)
+    for sx in (1, -1):
+        b.box((sx * 1.34, 0, zc), (.1, 2 * yc - 2.6, .5), METAL, .4); b.box((sx * 1.41, 0, zc), (.1, 2 * yc - 3, .2), NEON, .5)
+        for k in range(9): b.box((sx * 1.33, (k - 4) * 2.4, zc), (.12, .16, 1.9), METAL)
+    for z in (46, 58): y = leg_y(z); b.box((0, 0, z), (1.5, 2 * y, 1.1), PANEL, .5)
+    b.box((0, 0, H - 1), (2.9, 2 * BR['headY'] + 1.9, 4.4), PANEL, .5); b.box((0, 0, H + 1.5), (3.3, 2 * BR['headY'] + 2.5, .5), METAL, .4); b.box((0, 0, H + 1.1), (3.4, 2 * BR['headY'] + 2.6, .14), NEON, .5)
+    b.tube([(0, 0, H + 1), (0, 0, H + 7), (0, 0, H + 13)], .16, n=8); b.box((0, 0, H + 13), (.8, .8, .8), NEON, 0)
+    for y in (-2, 2): b.tube([(0, y, H + 1), (0, y, H + 3), (0, y, H + 5)], .08, n=6); b.box((0, y, H + 5), (.4, .4, .4), NEON, 0)
+    return b.obj('p_pylon', 8, 14, None)
+def stay():
+    """One cable of stayLength along +x: tower socket, sheathed strand with its helical rib, damper collar and deck socket. The game stretches only the middle."""
+    b = B(); L = BR['stayLength']; b.tube([(x, 0, 0) for x in np.linspace(0, L, 9)], .085, METAL, .2, n=8)
+    n = 10
+    def lathe(pr, m=METAL, p=.4):
+        P = np.array([(x, math.cos(a) * r, math.sin(a) * r) for x, r in pr for a in np.linspace(0, 2 * math.pi, n, endpoint=False)]); f = tri(grid_faces(len(pr), n, wrap_v=True)); nn = np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]); c = P[f].mean(1) * [0, 1, 1]; f = f if (nn * c).sum() > 0 else f[:, ::-1]; b.add(P, f, m, p)
+    lathe([(-.2, .2), (1.5, .2), (1.52, .15), (3.1, .13), (3.3, .09)])
+    lathe([(L - 6.2, .09), (L - 6.1, .17), (L - 5.7, .17), (L - 5.6, .09)])                                         # damper
+    lathe([(L - 4.4, .09), (L - 4.2, .15), (L - 2.4, .17), (L - 2.38, .23), (L - .9, .23), (L - .88, .3), (L - .5, .3), (L - .48, .2), (L + .2, .2)])
+    lathe([(L - 4.62, .09), (L - 4.6, .125), (L - 4.42, .125), (L - 4.4, .09)], NEON, .5); return b.obj('p_stay', 1, 12, None)
+def anchor():
+    """Deck-edge outrigger that takes a cable. Origin at the cable end; +y is toward the road."""
+    b = B(); d = BR['anchorD'] - 1.55; h = BR['anchorH']
+    for x in (-.42, .42): V = np.array([(x + e, y, z) for e in (-.06, .06) for y, z in ((d, -h - .02), (d, -h - 1.), (-.5, -h - .25), (-.5, .12), (.1, .2), (.45, -h + .1))]); m = 6; F = [(0, i, i + 1) for i in range(1, m - 1)] + [(m, m + i + 1, m + i) for i in range(1, m - 1)]; F += [t for i in range(m) for t in ((i, m + i, (i + 1) % m), ((i + 1) % m, m + i, m + (i + 1) % m))]; F = np.array(F); nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); bad = (nn * (V[F].mean(1) - V.mean(0))).sum(1) < 0; F[bad] = F[bad][:, ::-1]; b.add(V, F, METAL, .4)
+    b.box((0, -.05, -.05), (.8, .62, .3), METAL, .4); b.box((0, d - .1, -h - .1), (1.5, .5, .2), PANEL, .5); b.box((0, d + .02, -h + .06), (1.2, .16, .16), METAL)
+    for x in (-.6, .6):
+        for y in (d - .25, d + .02): b.tube([(x, y, -h), (x, y, -h + .06), (x, y, -h + .12)], .05, n=6)
+    b.box((0, -.42, -h + .2), (.5, .05, .05), NEON, .1); return b.obj('p_anchor', 1.5, 12, None)
 def pier():
     b = B(); b.prism(ngon(8, 2.1, math.pi / 8), -60, -3.4, PANEL, .5, cap=False, sv=30); V = [(-1.6, -HALF - 1, -1.5), (-1.6, HALF + 1, -1.5), (-1.6, 3, -5.5), (-1.6, -3, -5.5)]; V += [(1.6, y, z) for _, y, z in V]; b.add(V, tri(np.array([(0, 1, 2, 3)[::-1], (4, 5, 6, 7), (0, 4, 7, 3)[::-1], (1, 2, 6, 5)[::-1], (3, 7, 6, 2)[::-1], (0, 1, 5, 4)])), PANEL, .5)
     b.box((-1.7, 0, -3.5), (.1, 6, .16), NEON, .08); b.box((1.7, 0, -3.5), (.1, 6, .16), NEON, .08); return b.obj('p_pier', 6, 10, None)
@@ -255,10 +300,15 @@ def billboard():
     for z in (9., 17.4): b.box((-.5, 0, z), (.14, 14.8, .14), NEON, .9)
     return b.obj('p_billboard', 3, 10, None)
 def flyer():
-    b = B(); V, F = beveled_box((5.2, 2.2, 1.2), .5, 1); V[:, 2] += np.where(V[:, 0] > 1, -.15 * (V[:, 0] - 1), 0); b.add(V, F, PANEL, .8); V2, F2 = beveled_box((2.6, 1.8, .9), .4, 1); b.add(V2 + [-.2, 0, .8], F2, CURTAIN, .9)
-    for sx in (1.7, -1.7):
-        for s in (1, -1): b.prism(np.array(ngon(10, .7)) + [sx, s * 1.6], -.5, 0, METAL, .4); b.prism(np.array(ngon(10, .5)) + [sx, s * 1.6], -.56, -.5, NEON, .5)
-    b.box((2.62, 0, 0), (.1, 1.7, .16), LAMPM, .5); b.box((-2.62, 0, .1), (.1, 1.9, .14), NEON, 0.); return b.obj('p_flyer', 2, 10, None)
+    """hover car: lofted hull, glass canopy, four thruster nacelles, light bars"""
+    b = B(); xs = np.array([-2.75, -2.7, -2.4, -1.4, 0, 1.2, 2.1, 2.55, 2.65]); hw = np.array([.72, .9, 1.02, 1.08, 1.06, 1.02, .9, .66, .5]); hh = np.array([.16, .26, .38, .46, .46, .40, .30, .18, .1]); zc = np.array([.12, .1, .06, 0, 0, -.03, -.08, -.14, -.16])
+    b.add(*sweep_mesh(np.stack([xs, xs * 0, zc], 1), rrect(2, 2, .62, 5), scale=np.stack([hw, hh], 1)), PANEL, .8)
+    cx = np.array([-1.75, -1.5, -.8, 0, .7, 1.25, 1.5]); b.add(*sweep_mesh(np.stack([cx, cx * 0, np.array([.36, .42, .5, .52, .46, .34, .26])], 1), rrect(2, 2, .8, 5), scale=np.stack([[.55, .72, .8, .8, .76, .66, .5], [.06, .26, .4, .42, .34, .16, .04]], 1)), CURTAIN, .9)
+    for s in (1, -1):
+        b.box((0, s * 1.06, -.12), (3.9, .1, .12), METAL, .3); b.box((-.1, s * 1.12, -.12), (3.3, .03, .05), NEON, .5); b.box((-2.25, s * .82, .62), (.7, .06, .42), PANEL, .8, rot=(s * -.25, .3, 0))
+        for x, r in ((1.55, .46), (-1.65, .54)):
+            b.box((x, s * 1.2, -.16), (.5, .9, .14), METAL, .3); c = np.array([x, s * 1.62, -.2]); q = np.array(ngon(16, 1.)); b.prism(q * r + c[:2], -.42, .0, METAL, .4, scale=.9); b.prism(q * r * .9 + c[:2], 0, .08, METAL, .4, scale=.7); V = [(*(p * r * .82 + c[:2]), -.44) for p in q]; b.add(V, [(0, i + 1, i) for i in range(1, 15)], NEON, .5); b.box((x, s * 1.62, -.43), (r * 1.7, .06, .06), METAL)
+    b.box((2.6, 0, -.1), (.12, .92, .05), LAMPM, .5); b.box((2.5, .56, -.1), (.16, .26, .1), LAMPM, .5); b.box((2.5, -.56, -.1), (.16, .26, .1), LAMPM, .5); b.box((-2.74, 0, .16), (.08, 1.36, .07), NEON, 0.); b.box((-2.72, 0, -.06), (.1, .8, .12), METAL, .2); b.box((-2.45, 0, .84), (.36, 1.75, .06), PANEL, .8); return b.obj('p_flyer', 2, 14, None)
 def startarch():
     b = B(); y = HALF + 3.6; H = 15.
     for sx in (-3.2, 3.2): pa = curve([(sx * 1.5, -y - 1, 0), (sx * 1.2, -y - .5, 7), (sx, -y + 2.6, H), (sx * .8, 0, H + 2.4), (sx, y - 2.6, H), (sx * 1.2, y + .5, 7), (sx * 1.5, y + 1, 0)], 54); b.tube(pa, 0, PANEL, .8, up=(1, 0, 0), prof=rrect(1.5, 1.7, .35, 3)); q = -.95 if sx < 0 else .95; b.tube(pa + [q, 0, 0], .11, NEON, .5, n=4, up=(1, 0, 0)); b.tube(pa * [1, .93, .955] + [0, 0, .1], .09, NEON, .92, n=4, up=(1, 0, 0))
@@ -273,9 +323,71 @@ def stand():
     b.box((0, -6.5, 17.6), (L + 2, 16, .25), PANEL, .5, rot=(-.12, 0, 0)); b.box((0, 1.5, 16.5), (L + 2, .2, .5), NEON, .5); b.box((0, .7, 1.4), (L, .4, 2.8), PANEL, .4)
     for i in range(5): b.sign(((i - 2) * 8, 1., 1.5), 7.6, 1.9, 1, 8 + i, math.pi / 2, back=False)
     return b.obj('p_stand', 5, 10)
-BL = [megablock, finned, cylinder, twisted, arcology, twin, diagrid, slab, cantilever, spire, market, midrise]; PR = [lamp, gantry, tunnelring, pylon, pier, skybridge, billboard, flyer, startarch, stand]
+# ---- barrier: one 4 m module, bent along the road by the vertex shader. x along the track 0..4, y = -(distance outward from the edge line), z up
+CONC, LED, WALK, UNDER, RAIL, REFL = range(6); ML = 4.
+def barrier(name, fence=True, lo=False):
+    b = B(); W = [0, ML] if lo else [0, 1, 2, 3, ML]
+    def strip(pts, m, p=0., xs=None):
+        """extrude an open (outward offset, height) polyline along x; faces look to the left of the polyline's direction"""
+        xs = W if xs is None else xs; P = np.array(pts, float); V = [(x, -d, h) for x in xs for d, h in P]; k = len(P); F = tri(grid_faces(len(xs), k)); V = np.array(V); nn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); e = P[1:] - P[:-1]; seg = np.tile(np.arange(k - 1), len(xs) - 1); seg = np.concatenate([seg, seg]); want = np.stack([0 * e[:, 0], e[:, 1], e[:, 0]], 1)[seg]; bad = (nn * want).sum(1) < 0; F[bad] = F[bad][:, ::-1]; b.add(V, F, m, p)
+    def rod(d, h, r, m=RAIL, p=0., n=6): b.add(*sweep_mesh([(x, -d, h) for x in W], circle(r, n), caps=False), m, p)
+    front = [(0, -.12), (0, .03), (.02, .15), (.05, .20), (.10, .34), (.165, .72), (.168, .765)]
+    if lo:
+        strip(front[::2], CONC); strip([(.155, .77), (.155, .90)], LED); strip([(.12, .90), (.14, 1.0), (.42, 1.0), (.46, .06), (1.9, .06), (1.9, -.5), (1.6, -1.1), (-HALF, -1.6)][:5], CONC); strip([(1.9, .06), (1.9, -.5), (1.6, -1.1), (-HALF, -1.6)], UNDER)
+        if fence:
+            for h in (1.42, 1.80, 2.2): strip([(.29, h - .04), (.29, h + .04)], RAIL)
+            b.box((2, -.34, 1.6), (.09, .1, 1.24), RAIL)
+        return b.obj(name, 1.5, 10, None, ML)
+    # precast wall: rounded toe, open joints between castings with a dark reveal, cast-in panel recess
+    g = .03; xs = [g, 1, 2, 3, ML - g]; strip(front, CONC, 0, xs); strip([(d + .05, h) for d, h in front], UNDER, 0, [-g, g]); strip([(d + .05, h) for d, h in front], UNDER, 0, [ML - g, ML + g])
+    for x, s in ((g, -1), (ML - g, 1)): P = [(x, -d, h) for d, h in front] + [(x, -d - .06, h) for d, h in front]; k = len(front); F = np.array([(i, i + 1, k + i + 1) for i in range(k - 1)] + [(i, k + i + 1, k + i) for i in range(k - 1)]); b.add(P, F[:, ::-1] if s < 0 else F, CONC)
+    # light channel: steel lips above and below a diffuser set back between them
+    strip([(.168, .765), (.128, .772), (.128, .79), (.19, .80)], RAIL, 1); strip([(.185, .80), (.172, .835), (.185, .87)], LED); strip([(.19, .87), (.128, .88), (.128, .90), (.168, .905)], RAIL, 1)
+    strip([(.168, .905), (.18, .985), (.205, 1.02), (.415, 1.02), (.44, .985), (.47, .2), (.52, .06)], CONC)
+    for x in (.5, 1.5, 2.5, 3.5): b.box((x, -.155, .782), (.05, .05, .03), RAIL, 1); b.box((x, -.155, .89), (.05, .05, .03), RAIL, 1)
+    strip([(.225, 1.022), (.225, 1.04), (.40, 1.04), (.40, 1.022)], RAIL, .4)                                        # cap plate
+    # scupper at the foot and an amber reflector
+    for x in (1., 3.): b.box((x, -.028, .07), (.52, .05, .10), UNDER); b.box((x, -.018, .125), (.58, .05, .018), RAIL, 1); [b.box((x - .2 + i * .1, -.012, .07), (.018, .04, .1), RAIL, 1) for i in range(5)]
+    b.box((2, -.135, .60), (.17, .05, .10), RAIL, 1); b.box((2, -.118, .60), (.13, .04, .065), REFL)
+    # walkway, cable tray and edge beam
+    strip([(.52, .06), (1.72, .06)], WALK); strip([(1.72, .06), (1.72, .20), (1.90, .20), (1.90, -.5)], CONC); strip([(1.9, -.5), (1.6, -1.1), (-HALF, -1.6)], UNDER)
+    b.add(*sweep_mesh([(x, -.75, .14) for x in W], rrect(.26, .13, .02, 2), caps=False), RAIL); rod(1.0, .11, .05); rod(1.13, .10, .035)
+    for x in (.8, 2.8): b.box((x, -.9, .10), (.07, .62, .05), RAIL, .5)
+    for x in (0., 2.): b.box((x + .5, -1.76, -.2), (.16, .34, .64), RAIL)
+    if fence: # leaning posts on base plates, tube rails, infill wires
+        for x, r in ((2., 1),):
+            b.box((x, -.315, 1.05), (.26, .17, .025), RAIL, .6); [b.box((x + i * .095, -.315 + j * .055, 1.07), (.032, .032, .03), RAIL, 1) for i in (-1, 1) for j in (-1, 1)]
+            pp = [(x, -.315, 1.05), (x, -.315, 1.6), (x, -.325, 2.02), (x, -.37, 2.30)]; b.add(*sweep_mesh(pp, rrect(.06, .11, .012, 2), up=(1, 0, 0)), RAIL, .6); b.box((x, -.375, 2.32), (.09, .13, .03), RAIL, 1)
+            for h in (1.42, 1.80, 2.2): b.box((x, -.282, h), (.10, .05, .11), RAIL, 1)
+        for h, r in ((1.42, .032), (1.80, .032), (2.2, .045)): rod(.262, h, r, n=8)
+        for h in (1.22, 1.61, 2.0): rod(.30, h, .008, n=3)
+    return b.obj(name, .9, 18, None, ML)
+def koi():
+    """hologram carp, unit length nose +.5 to tail root -.5, z up. colour = (AO, fin, eye); uv = along, around (body) or ray coordinates (fins)"""
+    b = B(); N, M = 72, 36; tt = np.linspace(0, 1, N); hump = lambda t: np.interp(t, [0, .015, .05, .12, .22, .34, .5, .68, .84, .94, 1], [.0, .26, .47, .70, .90, 1., .93, .68, .40, .27, .24]); hump_s = np.convolve(np.pad(hump(tt), 3, 'edge'), np.ones(7) / 7, 'valid'); hump_s[:2] = [.02, .2]
+    a = np.linspace(0, 2 * math.pi, M + 1); V, U = [], []
+    for t, r in zip(tt, hump_s):
+        w = np.interp(t, [0, .1, .3, .7, 1], [.115, .118, .112, .075, .022]); top, bot = .135, np.interp(t, [0, .3, .7, 1], [.115, .148, .115, .12])
+        for q in a: c, s = math.cos(q), math.sin(q); V.append((.5 - t, np.sign(c) * abs(c) ** .92 * w * r, (s * top if s > 0 else s * bot) * r + .012 * math.sin(t * 3))); U.append((t, q / (2 * math.pi)))
+    f = tri(grid_faces(N, M + 1)); V, U = np.array(V), np.array(U); nn = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]); f = f if (nn * (V[f].mean(1) * [0, 1, 1])).sum() > 0 else f[:, ::-1]; b.add(V, f, 0, 0., U[f.ravel()])
+    def fin(root, tip, nu=22, nv=9, ruffle=.012):
+        """membrane between a root curve and a tip curve, rippled between its rays"""
+        P0, P1 = curve(root, nu), curve(tip, nu); v = np.linspace(0, 1, nv); V = []; U = []
+        for i in range(nu):
+            for k in v: p = P0[i] * (1 - k) + P1[i] * k; p = p + np.array([0, 1, 0]) * math.sin(i * 1.9) * ruffle * k + np.array([0, 0, -.02]) * k * k; V.append(p); U.append((i / (nu - 1), k))
+        f = tri(grid_faces(nu, nv)); b.add(V, f, 8, 0., np.array(U)[f.ravel()])
+    fin([(.17, 0, .125), (.05, 0, .142), (-.10, 0, .12), (-.22, 0, .085)], [(.10, 0, .235), (-.04, .01, .275), (-.20, 0, .20), (-.31, 0, .115)])
+    for s in (1, -1):
+        fin([(.27, s * .085, -.065), (.245, s * .092, -.075), (.22, s * .09, -.085), (.20, s * .085, -.088)], [(.25, s * .27, -.10), (.17, s * .35, -.15), (.07, s * .33, -.17), (.06, s * .20, -.15)])
+        fin([(-.05, s * .045, -.095), (-.08, s * .045, -.09), (-.11, s * .042, -.082)], [(-.08, s * .15, -.20), (-.17, s * .17, -.23), (-.21, s * .09, -.18)], 14, 7)
+        fin([(-.47, s * .004, .03 * 1), (-.485, s * .004, .012), (-.49, s * .004, -.002)], [(-.70, s * .03, .235), (-.84, s * .05, .15), (-.66, s * .015, .015)], 20, 11, .016); fin([(-.47, s * .004, -.03), (-.485, s * .004, -.015), (-.49, s * .004, 0)], [(-.68, s * .03, -.215), (-.81, s * .05, -.14), (-.66, s * .015, -.01)], 20, 11, .016)
+        b.tube(curve([(.487, s * .028, -.018), (.51, s * .055, -.03), (.50, s * .075, -.065), (.475, s * .082, -.085)], 10), .0035, 8, 0., n=5); b.tube(curve([(.475, s * .04, -.03), (.48, s * .07, -.05), (.455, s * .085, -.075)], 8), .003, 8, 0., n=5)
+        V, F = beveled_box((.026, .026, .026), .0129, 3); b.add(V + [.418, s * .069, .028], F, 0, 1.); b.tube(curve([(.335, s * .094, .055), (.318, s * .106, .01), (.325, s * .098, -.05), (.35, s * .07, -.085)], 12), .0028, 8, 0., n=5)      # eye, gill cover
+    fin([(-.27, 0, -.085), (-.31, 0, -.075), (-.35, 0, -.062)], [(-.33, 0, -.175), (-.41, 0, -.19), (-.43, 0, -.11)], 12, 6); return b.obj('p_koi', .2, 16, None)
+def named(n, f): f.__name__ = n; return f
+BL = [megablock, finned, cylinder, twisted, arcology, twin, diagrid, slab, cantilever, spire, market, midrise]; PR = [lamp, gantry, tunnelring, pylon, stay, anchor, pier, skybridge, billboard, flyer, startarch, stand, koi, named('p_barrier', lambda: barrier('p_barrier')), named('p_barrier_far', lambda: barrier('p_barrier_far', lo=True)), named('p_barrier_tunnel', lambda: barrier('p_barrier_tunnel', fence=False)), named('p_barrier_tunnel_far', lambda: barrier('p_barrier_tunnel_far', fence=False, lo=True))]
 if __name__ == '__main__':
-    objs = [f() for f in BL + PR]; print('TOTAL', sum(len(o.data.polygons) for o in objs))
+    objs = [f() for f in BL + PR if not ONLY or f.__name__ in ONLY]; print('TOTAL', sum(len(o.data.polygons) for o in objs))
     if not PREVIEW: export('public/assets/city.glb', objs)
     else:
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = True; sc.render.resolution_x = 1500; sc.render.resolution_y = 640; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .55, .65, 1); sc.view_settings.view_transform = 'Standard'
@@ -283,7 +395,7 @@ if __name__ == '__main__':
         cols = [(.4, .4, .42), (.1, .2, .35), (1, .1, .6), (.05, .3, .5), (1, .8, .1), (1, .9, .7), (.15, .15, .15)]; e = cr.color_ramp.elements; e[0].color = (*cols[0], 1); e[1].position = 1 / 8 - .03; e[1].color = (*cols[1], 1)
         for i in range(2, 7): q = e.new(i / 8 - .03); q.color = (*cols[i], 1)
         nt.links.new(sp.outputs[1], cr.inputs[0]); mx = nt.nodes.new('ShaderNodeVectorMath'); mx.operation = 'SCALE'; nt.links.new(cr.outputs[0], mx.inputs[0]); nt.links.new(sp.outputs[0], mx.inputs['Scale']); nt.links.new(mx.outputs[0], bs.inputs['Base Color'])
-        x = 0
-        for i, o_ in enumerate(objs): o_.data.materials.append(m); big = i < len(BL); o_.location = ((i * 85 - 460) if big else ((i - len(BL)) * 60 - 260), 0 if big else -260, 0 if big else 30); 
-        bpy.ops.object.light_add(type='SUN', rotation=(.7, .4, 0)); bpy.context.object.data.energy = 3; cd = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cd); sc.collection.objects.link(co); sc.camera = co; cd.clip_end = 5000
-        for nme, loc, tgt, le in [('city_b', (0, -760, 330), (0, 0, 95), 26), ('city_p', (0, -430, 100), (0, -260, 28), 17)]: cd.lens = le; co.location = loc; co.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'/tmp/claude-0/s/624280142452/scratchpad/{nme}.png'; bpy.ops.render.render(write_still=True)
+        for o_ in objs: o_.data.materials.append(m); o_.hide_render = True
+        bpy.ops.object.light_add(type='SUN', rotation=(.7, .4, 0)); bpy.context.object.data.energy = 3; cd = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cd); sc.collection.objects.link(co); sc.camera = co; cd.clip_end = 5000; cd.clip_start = .01; cd.lens = 40
+        for o_ in objs: # one framed picture per item
+            o_.hide_render = False; P = np.array([v[:] for v in o_.bound_box]); c = P.mean(0); r = np.linalg.norm(P.max(0) - P.min(0)) / 2; loc = c + np.array([-.62, .62, .36]) * r * 2.9; co.location = loc; co.rotation_euler = Vector(c - loc).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{OUT}/{o_.name}.png'; bpy.ops.render.render(write_still=True); o_.hide_render = True
