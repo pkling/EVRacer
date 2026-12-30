@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Neon Apex</title>
+<link rel="icon" type="image/png" href="./assets/icon.png">
 <meta name="claude:search" content="A browser racing game: drive one of three electric cars or two electric motorcycles through a rain-soaked neon megacity at night, on one six-kilometre street circuit. Photorealistic 3D time trial with drifting, boost, wet reflections and a chase camera, playable with keyboard, gamepad or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -48,7 +49,7 @@ fieldset{border:0;padding:0;min-width:min-content;flex:3 1 0;max-width:798px}fie
 <canvas id="view"></canvas><canvas id="hud"></canvas>
 <div id="touch"><div><button data-t="l">Left</button><button data-t="r">Right</button></div><div><button data-t="b">Brake</button><button data-t="h">Drift</button><button data-t="x">Boost</button></div></div>
 <main id="title">
-  <canvas id="mark" role="img" aria-label="Neon Apex"></canvas>
+  <img id="mark" src="./assets/mark.webp" width="1500" height="250" alt="Neon Apex" draggable="false">
   <div><div class="row"><div class="pair"><button id="go" class="slab red">Drive</button><button id="pick" class="slab dark">Choose vehicle</button></div>
   <dl><div><dt>W A S D / arrows</dt><dd>drive</dd></div><div><dt>Space</dt><dd>drift</dd></div><div><dt>Shift</dt><dd>boost</dd></div><div><dt>R</dt><dd>reset</dd></div><div><dt>M</dt><dd>sound</dd></div><div><dt>Esc</dt><dd>menu</dd></div></dl></div>
   <p id="note"></p></div>
