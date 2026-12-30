@@ -1,0 +1,23 @@
+{
+  "name": "evracer",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node test/physics.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "assets": "python3 blender/car.py && python3 blender/city.py"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "vite": "^8.4.6"
+  },
+  "type": "module"
+}
