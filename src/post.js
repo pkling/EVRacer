@@ -11,10 +11,10 @@ export function buildPost(renderer, scene, camera, { samples = 4, taps = 10 } = 
   const worldAt = q => { const h = P.invVP.mul(vec4(q.x.mul(2).sub(1), q.y.oneMinus().mul(2).sub(1), dep.sample(q).x, 1)); return h.xyz.div(h.w); };
   // rg = screen velocity over the exposure, b = 1 on the car, a = view distance
   const vel = rtt(Fn(() => {
-    const q = uv(), W = worldAt(q).toVar(), l = U.carInv.mul(vec4(W, 1)).xyz.toVar(), isCar = step(abs(l.x), 2.42).mul(step(abs(l.z), 1.07)).mul(step(-.395, l.y)).mul(step(l.y, .80));
+    const q = uv(), W = worldAt(q).toVar(), l = U.visInv.mul(vec4(W, 1)).xyz.toVar(), isCar = step(abs(l.x), U.box.x).mul(step(abs(l.z), U.box.y)).mul(step(U.box.z, U.carInv.mul(vec4(W, 1)).y)).mul(step(l.y, U.box.w));
     // wheels: rotate the sample point back around its hub so spokes smear as they spin
-    const ax = select(l.x.greaterThan(0), 1.36, -1.36), wx = l.x.sub(ax), wy = l.y.add(.07), inW = step(length(vec2(wx, wy)), .285).mul(step(.80, abs(l.z))), a = clamp(P.wheel, -.55, .55), c = cos(a), s = sin(a), lw = vec3(ax.add(wx.mul(c).sub(wy.mul(s))), wx.mul(s).add(wy.mul(c)).sub(.07), l.z), lp = mix(l, lw, inW);
-    const prevW = mix(W, U.carPrev.mul(vec4(lp, 1)).xyz, isCar), h = P.prevVP.mul(vec4(prevW, 1)), pq = vec2(h.x.div(h.w).mul(.5).add(.5), h.y.div(h.w).mul(-.5).add(.5));
+    const ax = select(l.x.greaterThan(0), U.hubs.x, U.hubs.y), wx = l.x.sub(ax), wy = l.y.sub(U.hubs.z), inW = step(length(vec2(wx, wy)), U.hubs.w).mul(step(U.slab.x, abs(l.z))).mul(step(abs(l.z), U.slab.y)), a = clamp(P.wheel, -.55, .55), c = cos(a), s = sin(a), lw = vec3(ax.add(wx.mul(c).sub(wy.mul(s))), wx.mul(s).add(wy.mul(c)).add(U.hubs.z), l.z), lp = mix(l, lw, inW);
+    const prevW = mix(W, U.visPrev.mul(vec4(lp, 1)).xyz, isCar), h = P.prevVP.mul(vec4(prevW, 1)), pq = vec2(h.x.div(h.w).mul(.5).add(.5), h.y.div(h.w).mul(-.5).add(.5));
     const v = select(h.w.greaterThan(.01), q.sub(pq), vec2(0)).mul(P.shutter).toVar(), m = length(v), cap = mix(.060, .014, isCar); return vec4(v.mul(mix(1, .35, isCar.mul(inW.oneMinus()))).mul(min(m, cap).div(max(m, 1e-6))), isCar, min(length(W.sub(P.camP)), 4000)); })(), null, null, { type: THREE.HalfFloatType });
   vel.value.minFilter = vel.value.magFilter = THREE.NearestFilter;
   const ign = p => fract(fract(dot(p, vec2(.06711056, .00583715))).mul(52.9829189));

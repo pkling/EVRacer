@@ -48,15 +48,15 @@ export function buildRoad(scene, mirror) {
     // light pools from the lamps: the road is long, so evaluate them in road space and get every lamp, not just a few
     let dif = vec3(0), spc = vec3(0); const k0 = floor(s.div(LAMP / 2)), a2 = pow(rough.mul(.8).add(.10), 4);
     for (let i = -1; i <= 2; i++) { const kk = k0.add(i), sd = fract(kk.mul(.5)).mul(4).sub(1).negate(), dl = sd.mul(-5.6), L = N0.mul(9.9).add(Rt.mul(dl.sub(d))).add(Tn.mul(kk.mul(LAMP / 2).sub(s))), l2 = dot(L, L), l = L.div(sqrt(l2));
-      const cp = U.carInv.mul(vec4(P, 1)).xyz, cl = U.carInv.mul(vec4(l, 0)).xyz, q = cp.xz.add(cl.xz.mul(float(.45).div(max(cl.y, .1)))), bx = abs(q).sub(vec2(1.95, .72)), sh = smoothstep(-.10, .55, length(max(bx, 0)).add(min(max(bx.x, bx.y), 0)));
+      const cp = U.carInv.mul(vec4(P, 1)).xyz, cl = U.carInv.mul(vec4(l, 0)).xyz, q = cp.xz.add(cl.xz.mul(float(.45).div(max(cl.y, .1)))), bx = abs(q).sub(U.shade), sh = smoothstep(-.10, .55, length(max(bx, 0)).add(min(max(bx.x, bx.y), 0)));
       const h = normalize(l.add(V)), nh = max(dot(N, h), 0), dq = nh.mul(nh).mul(a2.sub(1)).add(1), ir = float(1).div(l2).mul(pow(max(dot(l, N0), 0), 1.6)).mul(sh);
       dif = dif.add(ir.mul(max(dot(N, l), 0))); spc = spc.add(ir.mul(min(a2.div(dq.mul(dq).mul(3.1416)), 60)).mul(max(dot(N, l), 0))); }
     const lampI = LC.xyz.mul(tun.mul(-.86).add(1)), irr = lampI.mul(dif).mul(19).add(LC.xyz.mul(tun).mul(.75)).toVar();
     // the car's own light
-    const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(2.1), hz = abs(c.z).sub(.7), beam = smoothstep(.50, .10, abs(hz).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(exp(hx.mul(-.028))).mul(26).div(hx.mul(hx).mul(.035).add(10)); irr.addAssign(vec3(.80, .90, 1).mul(beam).mul(U.head).mul(smoothstep(3, -.4, c.y)));
-    const rz = c.x.add(2.35), rd = vec2(rz, max(abs(c.z).sub(.7), 0)), r2 = dot(rd, rd).add(.55); irr.addAssign(vec3(1, .03, .035).mul(U.brake.mul(3.4).add(.75)).div(r2).mul(smoothstep(.5, -.3, rz)));
-    const bx = abs(c.xz).sub(vec2(2.05, .86)), sdf = length(max(bx, 0)).add(min(max(bx.x, bx.y), 0)), ao = smoothstep(-.35, .75, sdf).mul(.94).add(.06).toVar(); 
-    irr.addAssign(vec3(.03, .62, 1).mul(exp(max(sdf, 0).mul(-3.4))).mul(U.boost.mul(1.6).add(.36)).mul(step(abs(c.x), 3)));
+    const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(U.nose.x), hz = abs(c.z).sub(U.nose.y), beam = smoothstep(.50, .10, abs(hz).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(exp(hx.mul(-.028))).mul(26).div(hx.mul(hx).mul(.035).add(10)); irr.addAssign(vec3(.80, .90, 1).mul(beam).mul(U.head).mul(smoothstep(3, -.4, c.y)));
+    const rz = c.x.sub(U.glow.x), rd = vec2(rz, max(abs(c.z).sub(U.glow.y), 0)), r2 = dot(rd, rd).add(.55); irr.addAssign(vec3(1, .03, .035).mul(U.brake.mul(3.4).add(.75)).div(r2).mul(smoothstep(.5, -.3, rz)));
+    const bx = abs(c.xz).sub(U.shade.add(vec2(.10, .14))), sdf = length(max(bx, 0)).add(min(max(bx.x, bx.y), 0)), ao = smoothstep(-.35, .75, sdf).mul(.94).add(.06).toVar(); 
+    irr.addAssign(U.accent.mul(exp(max(sdf, 0).mul(-3.4))).mul(U.boost.mul(1.6).add(.36)).mul(step(abs(c.x), 3)));
     const asphalt = mix(vec3(.034, .035, .038), vec3(.060, .058, .056), nD.g.mul(.65).add(nC.r.mul(.35))).mul(patch.mul(.5).oneMinus()).mul(seam.mul(.65).oneMinus()), alb = mix(asphalt.mul(mix(.75, .42, pud)), vec3(.62), paint);
     const amb = haze(vec3(0, .35, 0)).mul(1.1);
     const diff = alb.mul(irr.mul(mix(ao, 1, .15)).add(amb.mul(ao)));
@@ -86,7 +86,7 @@ export function buildRoad(scene, mirror) {
     const n = noise(vec2(s.mul(.09), h.mul(.4))), n2 = noise(vec2(s.mul(.6), h.mul(.9))), fs = max(fwidth(s), .003), joint = smoothstep(fs.add(.025), 0, abs(fract(s.div(4)).sub(.5)).mul(4)).mul(smoothstep(1.4, .3, fs));
     const alb = mix(vec3(.17, .172, .18), vec3(.075, .07, .068), smoothstep(.35, .75, n.r).mul(.7).add(smoothstep(.5, 0, h).mul(.35))).mul(n2.g.mul(.3).add(.8)).mul(joint.mul(.8).oneMinus());
     const L = lampDiffuse(P, N), wet = pow(float(1).sub(max(dot(N, V), 0)), 4).mul(.6).add(.04), R = V.negate().sub(N.mul(dot(V.negate(), N).mul(2)));
-    const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(2.1), beam = smoothstep(.55, .12, abs(c.z).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(30).div(hx.mul(hx).mul(.04).add(12)).mul(U.head), rr = c.sub(vec3(-2.35, .7, 0)), red = vec3(1, .03, .03).mul(U.brake.mul(2.4).add(.5)).div(dot(rr, rr).add(.4));
+    const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(U.nose.x), beam = smoothstep(.55, .12, abs(c.z).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(30).div(hx.mul(hx).mul(.04).add(12)).mul(U.head), rr = c.sub(vec3(U.glow.x, .7, 0)), red = vec3(1, .03, .03).mul(U.brake.mul(2.4).add(.5)).div(dot(rr, rr).add(.4));
     const lit = alb.mul(L.add(vec3(.8, .9, 1).mul(beam)).add(red).add(haze(vec3(0, .3, 0)).mul(1.4)).add(U.tunnel.mul(U.lampC.element(0).xyz).mul(.008))).add(haze(R).mul(wet)).add(lampSpec(P, N, V, float(.35)).mul(.05));
     // chevrons on the outside of bends, brighter the tighter the corner
     const bend = smoothstep(.0024, .006, abs(B.z)).mul(step(B.z.mul(B.y), 0)), dirS = sign(B.z).mul(B.y), ph = fract(s.div(2.6).sub(abs(h.sub(.55)).mul(1.5)).sub(U.time.mul(.9))), chev = smoothstep(.42, .46, ph).mul(smoothstep(.96, .92, ph)).mul(step(.36, h)).mul(step(h, .76)).mul(step(part, .5)).mul(bend);
