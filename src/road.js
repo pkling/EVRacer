@@ -68,7 +68,7 @@ export function buildRoad(scene, mirror) {
     const stud = smoothstep(.09, .05, length(vec2(abs(d).sub(HALF - .32), fract(s.div(7)).sub(.5).mul(7)).mul(vec2(1, .5)))), studC = vec3(.12, .75, 1).mul(stud).mul(3.2);
     return vec4(fogged(diff.add(spec).add(studC), P), 1);
   })();
-  const road = new THREE.Mesh(g, m); road.frustumCulled = false; road.name = 'road'; scene.add(road);
+  const road = new THREE.Mesh(g, m); road.frustumCulled = false; road.name = 'road'; road.renderOrder = -2; scene.add(road);
 
   // ---- barrier + deck, swept profile. columns: d offset from HALF, height, part
   const prof = [[0, 0, 0], [.02, .16, 0], [.10, .34, 0], [.17, .80, 0], [.17, .80, 1], [.175, .87, 1], [.175, .87, 0], [.20, 1.02, 0], [.42, 1.02, 0], [.46, .05, 0], [.46, .05, 2], [1.9, .05, 2], [1.9, .05, 0], [1.9, -.5, 0], [1.6, -1.1, 3], [-HALF, -1.6, 3]];
@@ -94,6 +94,6 @@ export function buildRoad(scene, mirror) {
     const out = select(part.equal(1), led.mul(3.4).mul(pulse), select(part.equal(3), alb.mul(.35).mul(vec3(.12, .08, .13)), select(part.equal(4), vec3(.05, .052, .058).mul(L.mul(1.6).add(haze(vec3(0, .3, 0)).mul(2)).add(red)).add(lampSpec(P, N, V, float(.3)).mul(.12)).add(haze(R).mul(wet)), lit.add(mix(vec3(1, .36, .02), vec3(1, .05, .05), smoothstep(.006, .009, abs(B.z))).mul(chev).mul(3.6)))));
     return vec4(fogged(out, P), 1);
   })();
-  const bar = new THREE.Mesh(bg, bm); bar.frustumCulled = false; bar.name = 'barrier'; scene.add(bar);
+  const bar = new THREE.Mesh(bg, bm); bar.frustumCulled = false; bar.name = 'barrier'; bar.renderOrder = -3; scene.add(bar);
   return { road, bar };
 }

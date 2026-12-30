@@ -12,7 +12,7 @@ export function buildSky(scene, mirror) {
     m.positionNode = positionLocal.add(cameraPosition);
     m.colorNode = Fn(() => { const d = normalize(varying(positionLocal)), h = max(d.y, .015), p = d.xz.div(h.add(.12)), n = noise(p.mul(.035).add(U.time.mul(.0006))).r.mul(.6).add(noise(p.mul(.11).sub(U.time.mul(.0011))).r.mul(.4)), c = smoothstep(.34, .72, n), up = smoothstep(0, .12, d.y);
       const lit = mix(vec3(.12, .040, .095), vec3(.030, .075, .125), smoothstep(.3, .7, noise(p.mul(.013).add(.4)).r)); return vec4(haze(d).add(lit.mul(c).mul(exp(h.mul(-2.6))).mul(up).mul(.62)).add(U.flash.mul(vec3(.6, .7, 1)).mul(c).mul(up).mul(.5)), 1); })();
-    const s = new THREE.Mesh(g, m); s.frustumCulled = false; s.renderOrder = -10; scene.add(s); }
+    const s = new THREE.Mesh(g, m); s.frustumCulled = false; s.renderOrder = 6; scene.add(s); }
   // street level: a carpet of traffic and light far below, and the black water of the bay
   { const g = new THREE.PlaneGeometry(7000, 7000).rotateX(-Math.PI / 2), m = new THREE.MeshBasicNodeMaterial(); m.fog = false;
     m.colorNode = Fn(() => { const P = positionWorld, V = normalize(cameraPosition.sub(P)), e = P.xz.sub(vec2(BAY[0], BAY[1])).div(vec2(BAY[2], BAY[3])), sd = dot(e, e).sub(1), water = smoothstep(.004, -.004, sd);
@@ -22,7 +22,7 @@ export function buildSky(scene, mirror) {
       const w1 = noise(P.xz.mul(.031).add(U.time.mul(.012))).ba.sub(.5), w2 = noise(P.xz.mul(.0093).sub(U.time.mul(.006))).ba.sub(.5), wn = w1.add(w2), F = pow(float(1).sub(max(V.y, 0)), 4).mul(.9).add(.05);
       const wat = vec3(.002, .006, .010).add(select(U.mirrorOn.greaterThan(.5), mirrorSample(mirror.rt.texture, vec2(wn.x.mul(.045), wn.y.mul(.16)), float(.34), 5), haze(vec3(0, .2, 0))).mul(F)).add(haze(normalize(vec3(V.x.negate(), .12, V.z.negate()))).mul(F).mul(.25));
       return vec4(fogged(mix(city, wat, water), P), 1); })();
-    const p = new THREE.Mesh(g, m); p.position.y = -3; p.frustumCulled = false; p.name = 'ground'; scene.add(p); scene.userData.ground = p; }
+    const p = new THREE.Mesh(g, m); p.position.y = -3; p.frustumCulled = false; p.name = 'ground'; p.renderOrder = 4; scene.add(p); scene.userData.ground = p; }
   // rain-filled light cones hanging from every lamp
   { const cone = new THREE.CylinderGeometry(.5, 4.6, 9.6, 20, 6, true); cone.translate(0, -4.8, 0); const g = new THREE.InstancedBufferGeometry(); g.index = cone.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, cone.attributes[k]);
     const A = [], C = []; for (let k = 0; k * LAMP / 2 < T.N; k++) { const s = k * LAMP / 2; if (inRange(s, TUNNEL)) continue; const p = at(s, (k % 2 ? 1 : -1) * 5.7, 10.05); A.push(...p, k); C.push(...lampColor(s), 1); }

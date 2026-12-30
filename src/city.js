@@ -120,11 +120,18 @@ export function buildCity(gltf, scene) {
   for (let s = 60; s < T.N; s += 118) { const k = T.K[Math.floor(wrapS(s + 30))]; if (!inRange(s, [TUNNEL[0] - 20, TUNNEL[1] + 20])) prop('p_billboard', s, (k > 0 ? -1 : 1) * (HALF + 9.4), -3.2, [r(), 0, 0, 0]); }
   prop('p_start', START, 0, 0, [0, 0, 0, -1]); for (let i = 0; i < 4; i++) prop('p_stand', START + 28 + i * 42, -(HALF + 4), -.6, [0, 0, 0, -1], true);
 
-  const meshes = []; let tris = 0, count = 0;
-  for (const n in items) { const L = items[n], m = instanced(G[n], mat, L.length); m.name = n; m.userData.list = L; m.userData.big = n[0] === 'b'; scene.add(m); meshes.push(m); count += L.length; tris += L.length * G[n].index.count / 3; }
-  // CPU visibility: compact each instance list to what the main view, its mirror and the near reflections need
-  const update = (cam, fx, fz) => { let vis = 0; for (const m of meshes) { const { list, big } = m.userData, g = m.geometry, A = g.attributes.iA.array, Q = g.attributes.iQ.array, S = g.attributes.iS.array, far = big ? 2700 : 1500; let n = 0;
-    for (const o of list) { const dx = o.x - cam.x, dz = o.z - cam.z, d = Math.hypot(dx, dz), R = o.r * o.s; if (d > far + R) continue; if (d > 190 + R && dx * fx + dz * fz < d * .30 - R) continue; A.set([o.x, o.y, o.z, o.s], n * 4); Q.set([o.q.x, o.q.y, o.q.z, o.q.w], n * 4); S.set(o.seed, n * 4); n++; }
-    g.instanceCount = n; m.visible = n > 0; vis += n * g.index.count / 3; for (const k of ['iA', 'iQ', 'iS']) g.attributes[k].needsUpdate = true; } return vis; };
-  return { mat, atlas, update, stats: { instances: count, tris }, meshes, G, gants };
+  // automatic LOD: triangles ordered by visual weight, distant towers draw only the heaviest ones
+  const lodGeo = g => { const I = g.index.array, P = g.attributes.position.array, C = g.attributes.color, n = I.length / 3, w = new Float32Array(n), a = [0, 0, 0], v = (i, k) => P[i * 3 + k]; let sum = 0;
+    for (let t = 0; t < n; t++) { const [i, j, k] = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]], e = [0, 1, 2].map(q => v(j, q) - v(i, q)), f = [0, 1, 2].map(q => v(k, q) - v(i, q)); a[0] = e[1] * f[2] - e[2] * f[1]; a[1] = e[2] * f[0] - e[0] * f[2]; a[2] = e[0] * f[1] - e[1] * f[0]; const id = Math.round(C.getY(i) * 8); w[t] = Math.hypot(...a) * (id === 2 ? 40 : id === 4 ? 12 : 1); sum += w[t]; }
+    const ord = Array.from(w.keys()).sort((x, y) => w[y] - w[x]), out = []; let acc = 0; for (const t of ord) { if (acc > sum * .985) break; acc += w[t]; out.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]); } const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(out); return o; };
+  const meshes = [], groups = []; let tris = 0, count = 0; const LODD = 380;
+  for (const n in items) { const L = items[n], big = n[0] === 'b', mk = (geo, far) => { const m = instanced(geo, mat, L.length); m.name = n + (far ? '_lod' : ''); m.renderOrder = big ? 0 : -1; scene.add(m); meshes.push(m); return m; }; groups.push({ list: L, big, name: n, near: mk(G[n], false), far: big ? mk(lodGeo(G[n]), true) : null }); count += L.length; tris += L.length * G[n].index.count / 3; }
+  const fill = (m, list) => { const g = m.geometry, A = g.attributes.iA.array, Q = g.attributes.iQ.array, S = g.attributes.iS.array; let n = 0; for (const o of list) { A.set([o.x, o.y, o.z, o.s], n * 4); Q.set([o.q.x, o.q.y, o.q.z, o.q.w], n * 4); S.set(o.seed, n * 4); n++; } g.instanceCount = n; m.visible = n > 0; for (const k of ['iA', 'iQ', 'iS']) g.attributes[k].needsUpdate = true; return n * g.index.count / 3; };
+  const upto = (l, d) => l.findLastIndex(o => o.d < d) + 1;
+  // CPU visibility: compact each instance list to what the current view needs, nearest first for early depth rejection
+  const update = (cam, fx, fz) => { let vis = 0; for (const { list, big, name, near, far } of groups) { const max = big ? 2700 : name === 'p_pylon' ? 2500 : 900, keep = [];
+    for (const o of list) { const dx = o.x - cam.x, dz = o.z - cam.z, d = Math.hypot(dx, dz), R = o.r * o.s; if (d > max + R || (d > 190 + R && dx * fx + dz * fz < d * .42 - R)) continue; o.d = d - R; keep.push(o); }
+    keep.sort((a, b) => a.d - b.d); const cut = far ? upto(keep, LODD) : keep.length, a = keep.slice(0, cut), b = keep.slice(cut); vis += fill(near, a); near.userData = { nAll: a.length, nMid: upto(a, 450), nNear: upto(a, 260) }; if (far) { vis += fill(far, b); far.userData = { nAll: b.length, nMid: upto(b, 1300), nNear: 0 }; } } return vis; };
+  const range = k => { for (const m of meshes) { const n = m.userData[k] || 0; m.geometry.instanceCount = n; m.visible = n > 0; } };   // nearest-first lists let each pass draw only the reach it needs
+  return { mat, atlas, update, range, stats: { instances: count, tris }, meshes, G, gants };
 }

@@ -35,7 +35,7 @@ export function carMaterials(probe) {
 }
 export function buildCar(gltf, scene, probe) {
   const M = carMaterials(probe), body = new THREE.Group(), root = new THREE.Group(), wheels = []; root.add(body); let tris = 0;
-  const grab = n => { const src = gltf.scene.getObjectByName(n), g = new THREE.Group(); src.children.forEach(c => { if (!c.isMesh) return; const k = c.name.slice(n.length + 1), m = new THREE.Mesh(c.geometry, M[k]); m.name = c.name; m.layers.set(LAYER.CAR); m.frustumCulled = false; if (k === 'lens') m.renderOrder = 5; g.add(m); tris += c.geometry.index.count / 3; }); return g; };
+  const grab = n => { const src = gltf.scene.getObjectByName(n), g = new THREE.Group(); src.children.forEach(c => { if (!c.isMesh) return; const k = c.name.slice(n.length + 1), m = new THREE.Mesh(c.geometry, M[k]); m.name = c.name; m.layers.set(LAYER.CAR); m.frustumCulled = false; m.renderOrder = k === 'lens' ? 5 : -4; g.add(m); tris += c.geometry.index.count / 3; }); return g; };
   const b = grab('body'); b.position.y = -.42; body.add(b);
   [['F', 1.36, -.845], ['F', 1.36, .845], ['R', -1.36, -.835], ['R', -1.36, .835]].forEach(([k, x, z]) => { const hub = new THREE.Group(), spin = grab('wheel' + k), cal = grab('caliper' + k), flip = new THREE.Group(); if (z > 0) flip.rotation.y = Math.PI; flip.add(spin, cal); hub.add(flip); hub.position.set(x, 0, z); root.add(hub); wheels.push({ hub, spin, right: z > 0 }); });
   scene.add(root);
