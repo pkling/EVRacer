@@ -7,7 +7,7 @@
     "test": "node test/physics.mjs",
     "dev": "vite",
     "build": "vite build",
-    "assets": "python3 blender/car.py && python3 blender/city.py"
+    "assets": "python3 blender/car.py && python3 blender/cars.py k4 && python3 blender/cars.py s9 && python3 blender/bikes.py vx1 && python3 blender/bikes.py lr2 && python3 blender/city.py"
   },
   "keywords": [],
   "author": "",

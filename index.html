@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Neon Apex</title>
-<meta name="claude:search" content="A browser racing game: drive an electric hypercar through a rain-soaked neon megacity at night, on one six-kilometre street circuit. Photorealistic 3D time trial with drifting, boost, wet reflections and a chase camera, playable with keyboard, gamepad or touch.">
+<meta name="claude:search" content="A browser racing game: drive one of three electric cars or two electric motorcycles through a rain-soaked neon megacity at night, on one six-kilometre street circuit. Photorealistic 3D time trial with drifting, boost, wet reflections and a chase camera, playable with keyboard, gamepad or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -15,12 +15,33 @@ canvas{display:block}#view,#hud{position:fixed;inset:0;width:100%;height:100%}#h
 body[data-mode=title] #title{display:flex}body[data-mode=title] #hud{opacity:0}
 #mark{width:min(760px,88vw);height:auto;margin:-1vmin 0 0 -2.4vmin}
 .row{display:flex;flex-wrap:wrap;gap:20px 44px;align-items:center}
-#go{font:inherit;font-size:20px;font-weight:650;color:#fff;background:#e8133f;border:0;padding:15px 46px;min-height:52px;cursor:pointer;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}#go:hover{background:#ff2f55}#go:focus-visible{outline:3px solid #fff;outline-offset:-6px}
-dl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}dl div{display:flex;gap:9px}dt{color:#fff}dd{color:#a9b4c8}
+#title dl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}#title dl div{display:flex;gap:9px}dt{color:#fff}dd{color:#a9b4c8}
+.slab{font:inherit;font-size:20px;font-weight:650;color:#fff;border:0;padding:15px 46px;min-height:52px;cursor:pointer;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%)}.slab:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+.red{background:#e8133f}.red:hover{background:#ff2f55}.red:disabled{background:#5a2431;color:#d3bcc2;cursor:default}.dark{background:rgba(38,46,68,.82)}.dark:hover{background:rgba(66,78,110,.9)}.pair{display:flex;flex-wrap:wrap;gap:10px 6px}
+#garage{position:fixed;inset:0;display:none;grid-template-rows:auto minmax(0,1fr) max-content max-content;grid-template-columns:minmax(0,1fr);padding:4.5vmin 6vmin;background:linear-gradient(90deg,rgba(3,4,9,.93),rgba(3,4,9,.74) 30%,rgba(3,4,9,0) 54%),linear-gradient(0deg,rgba(3,4,9,.92),rgba(3,4,9,.55) 30%,rgba(3,4,9,0) 46%);cursor:grab;overflow:hidden auto;touch-action:pan-y;scrollbar-width:none}#garage:active{cursor:grabbing}
+body[data-mode=garage] #garage{display:grid}body[data-mode=garage] #hud{opacity:0}
+#garage h2{font-size:18px;font-weight:600;color:#c3cde0}
+#about{width:min(390px,40vw);align-self:center;padding:6px 0}#vname{display:block;width:min(520px,46vw);height:auto;margin-left:-8px}
+#vline{display:flex;flex-wrap:wrap;gap:2px 16px;margin-top:4px;font-size:17px}#vfacts,#vbest{color:#a9b4c8}#vblurb{margin-top:10px;font-size:15px;color:#d5dcea;text-wrap:pretty}
+#stats{display:grid;gap:9px;margin:16px 0 12px;font-size:15px}#stats div{display:grid;grid-template-columns:1fr auto;gap:4px 12px}#stats dt{color:#a9b4c8}#stats dd{color:#fff;font-variant-numeric:tabular-nums}
+#stats i{grid-column:1/-1;height:4px;background:rgba(244,248,255,.16);position:relative;transform:skewX(-30deg)}#stats i:after{content:"";position:absolute;inset:0;background:#4ae0ff;transform:scaleX(var(--v));transform-origin:left;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#vbest{font-size:15px}
+#garage h2{grid-row:1}#about{grid-row:2}#lineup{grid-row:3}#gfoot{grid-row:4}
+#lineup{display:flex;gap:22px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none;margin:0 -6vmin;padding:0 6vmin}#lineup::-webkit-scrollbar{display:none}
+fieldset{border:0;padding:0;min-width:min-content;flex:3 1 0;max-width:798px}fieldset+fieldset{flex-grow:2;max-width:530px}legend{font-size:15px;color:#c3cde0;padding:0 0 7px 8px}.cards{display:flex;gap:4px}
+.card{flex:1 0 var(--card,158px);min-width:0;position:relative;display:grid;padding:4px 14px 12px 24px;background:rgba(16,21,36,.78);clip-path:polygon(18px 0,100% 0,calc(100% - 18px) 100%,0 100%);cursor:pointer;transition:background .15s}.card:hover{background:rgba(44,54,82,.86)}
+.card input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.card img{width:0;min-width:100%;height:clamp(calc(var(--card,158px)*.42),8vw,112px);object-fit:contain;pointer-events:none}
+.card .name{font-size:15px;font-weight:650;white-space:nowrap}.card .kind{font-size:13px;color:#a9b4c8;white-space:nowrap}
+.card:after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:#ff2f55;transform:scaleX(0);transform-origin:left;transition:transform .25s}.card:has(:checked){background:rgba(74,20,38,.88)}.card:has(:checked):after{transform:none}.card:has(:checked) .kind{color:#e9bcc6}.card:has(:focus-visible):before{content:"";position:absolute;inset:4px 13px;border:2px solid #fff;transform:skewX(-7deg);pointer-events:none}
+#gfoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;margin-top:16px}#gstat{font-size:15px;min-width:0}#gstat:not(:empty)+.keys{display:none}#gstat:not(:empty):after{content:"";display:block;height:3px;margin-top:5px;background:linear-gradient(#ff2f55,#ff2f55) 0/calc(var(--load)*100%) 100% no-repeat #2b3247}.keys{font-size:15px;color:#a9b4c8}
+@media(max-height:640px){#vblurb{display:none}#stats{gap:6px;margin:10px 0 8px}.card{padding-bottom:8px;}#lineup{--card:132px}#gfoot{margin-top:10px}#garage .slab{padding:9px 38px;min-height:44px;font-size:18px}}
+@media(max-height:470px){#garage h2,#vbest,legend,.keys{display:none}#stats{font-size:13px;grid-template-columns:1fr 1.15fr;gap:8px 18px}#stats dt{white-space:nowrap}#stats i{height:3px}#vline{font-size:14px}.card{padding:0 12px 6px 18px}#lineup{--card:112px}.card img{height:46px}.card .kind{display:none}.card .name{font-size:13px}}
+@media(max-aspect-ratio:115/100){#garage{background:linear-gradient(180deg,rgba(3,4,9,.9),rgba(3,4,9,.66) 24%,rgba(3,4,9,0) 36%),linear-gradient(0deg,rgba(3,4,9,.92),rgba(3,4,9,0) 40%)}#about{width:100%;max-width:560px;align-self:start}#vname{width:min(520px,88vw)}#vblurb,.keys{display:none}#stats{grid-template-columns:1fr 1fr;gap:10px 24px}}
+@media(prefers-reduced-motion:reduce){.card,.card:after,#stats i:after{transition:none}}
 #note{margin-top:16px;font-size:14px;color:#ffb27a}
 #touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;padding:22px;gap:12px}#touch div{display:flex;gap:12px}
 #touch button{width:74px;height:74px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(8,12,22,.35);color:#fff;font:600 14px system-ui;touch-action:none}
-@media(pointer:coarse){body[data-mode=race] #touch{display:flex}dl{display:none}}
+@media(pointer:coarse){body[data-mode=race] #touch{display:flex}#title dl,.keys{display:none}}
 </style>
 </head>
 <body>
@@ -28,10 +49,16 @@ dl{display:flex;flex-wrap:wrap;gap:8px 28px;font-size:15px}dl div{display:flex;g
 <div id="touch"><div><button data-t="l">Left</button><button data-t="r">Right</button></div><div><button data-t="b">Brake</button><button data-t="h">Drift</button><button data-t="x">Boost</button></div></div>
 <main id="title">
   <canvas id="mark" role="img" aria-label="Neon Apex"></canvas>
-  <div><div class="row"><button id="go">Drive</button>
+  <div><div class="row"><div class="pair"><button id="go" class="slab red">Drive</button><button id="pick" class="slab dark">Choose vehicle</button></div>
   <dl><div><dt>W A S D / arrows</dt><dd>drive</dd></div><div><dt>Space</dt><dd>drift</dd></div><div><dt>Shift</dt><dd>boost</dd></div><div><dt>R</dt><dd>reset</dd></div><div><dt>M</dt><dd>sound</dd></div><div><dt>Esc</dt><dd>menu</dd></div></dl></div>
   <p id="note"></p></div>
 </main>
+<section id="garage" role="dialog" aria-modal="true" aria-labelledby="gtitle">
+  <h2 id="gtitle">Choose your vehicle</h2>
+  <div id="about"><canvas id="vname" role="img"></canvas><p id="vline"><span id="vkind"></span><span id="vfacts"></span></p><p id="vblurb"></p><dl id="stats"></dl><p id="vbest"></p></div>
+  <div id="lineup"></div>
+  <div id="gfoot"><div class="pair"><button id="gdrive" class="slab red">Drive</button><button id="gback" class="slab dark">Back</button></div><p id="gstat" role="status"></p><p class="keys">Arrow keys to compare, Enter to drive, drag to look around</p></div>
+</section>
 <div id="load"><p id="stage">Starting</p><div id="track"><div id="bar"></div></div></div>
 <script type="module" src="./src/main.js"></script>
 </body>

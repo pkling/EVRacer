@@ -5,9 +5,16 @@ import { uniform, uniformArray, texture, vec2, vec3, vec4, float, normalize, max
 export const U = {
   time: uniform(0), mirrorOn: uniform(1), speed: uniform(0), flash: uniform(0), brake: uniform(0), boost: uniform(0), head: uniform(1),
   carInv: uniform(new THREE.Matrix4()), carMat: uniform(new THREE.Matrix4()), carPrev: uniform(new THREE.Matrix4()), tunnel: uniform(0), steer: uniform(0), carY: uniform(0),
+  // set per vehicle by fit(): visual (leaning) frame, bounds, hubs (front x, rear x, y, radius), wheel slab |z|, shadow half-size, headlights, tail glow, colours
+  visInv: uniform(new THREE.Matrix4()), visPrev: uniform(new THREE.Matrix4()), box: uniform(new THREE.Vector4()), hubs: uniform(new THREE.Vector4()), slab: uniform(new THREE.Vector2()), shade: uniform(new THREE.Vector2()), nose: uniform(new THREE.Vector2()), glow: uniform(new THREE.Vector2()),
+  accent: uniform(new THREE.Vector3()), paintA: uniform(new THREE.Vector3()), paintB: uniform(new THREE.Vector3()), paintC: uniform(new THREE.Vector3()),
   lampP: uniformArray([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()), 'vec4'), lampC: uniformArray([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()), 'vec4'),
 };
 export const NL = 6;
+export function fit(v) {
+  const bike = v.type === 'bike'; U.box.value.set(...v.box); U.hubs.value.set(v.wb, -v.wb, v.rF - .42, v.rF * .83); U.slab.value.set(bike ? 0 : v.trackF - .045, bike ? .10 : 9); U.shade.value.set(...v.shade); U.nose.value.set(...v.lamp); U.glow.value.set(...v.glow);
+  U.accent.value.set(...v.accent); U.paintA.value.set(...v.paint[0]); U.paintB.value.set(...v.paint[1]); U.paintC.value.set(...v.paint[2]);
+}
 
 // --- one tiling RGBA texture feeds all procedural detail: R broad fbm, G aggregate, BA surface gradient
 function noiseTexture(n = 512) {

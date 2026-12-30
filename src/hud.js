@@ -1,6 +1,6 @@
 // Minimal instrument cluster set in the game's own stroke typeface.
 import { text } from './glyphs.js'; import { T, START } from './track.js';
-const fmt = t => t == null ? '-:--.---' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor(t * 1000 % 1000)).padStart(3, '0')}`;
+export const fmt = t => t == null ? '-:--.---' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor(t * 1000 % 1000)).padStart(3, '0')}`;
 export class Hud {
   constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.v = 0; this.msg = null; let a = 1e9, b = -1e9, p = 1e9, q = -1e9; for (let i = 0; i < T.N; i++) { a = Math.min(a, T.X[i]); b = Math.max(b, T.X[i]); p = Math.min(p, T.Z[i]); q = Math.max(q, T.Z[i]); } this.bb = [a, b, p, q]; this.resize(); }
   resize() { const r = Math.min(devicePixelRatio || 1, 2); this.w = innerWidth; this.h = innerHeight; this.cv.width = this.w * r; this.cv.height = this.h * r; this.r = r; }

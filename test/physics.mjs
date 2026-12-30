@@ -1,5 +1,5 @@
 // Headless vehicle-dynamics checks: node test/physics.mjs
-import { Car, autopilot, DT } from '../src/physics.js'; import { T, START, HALF, HAIRPIN } from '../src/track.js';
+import { Car, autopilot, DT } from '../src/physics.js'; import { T, START, HALF, HAIRPIN } from '../src/track.js'; import { VEHICLES } from '../src/vehicles.js';
 const c = new Car(); let bad = 0; const ok = (n, v, a, b, u = '') => { const p = v >= a && v <= b; if (!p) bad++; console.log(p ? 'ok  ' : 'FAIL', n, (+v).toFixed(2) + u, `[${a}, ${b}]`); };
 const kmh = () => c.speed * 3.6; const run = (t, fn) => { for (let i = 0; i < t / DT; i++) { fn && fn(i * DT); c.step(); } };
 c.reset(START); run(2); ok('rest: ride height drift', Math.abs(c.fwd), 0, .1, ' m/s'); ok('rest strut length', c.wheels[0].len, .2, .28, ' m');
@@ -17,5 +17,13 @@ c.reset(START + 60, 60); c.input = { throttle: 1, brake: 0, steer: 1, hand: 0, b
 // full autonomous laps
 c.reset(START); let t = 0, prev = c.s, dist = 0, vmax = 0, vmin = 1e9, wall = 0, lap = 0, nan = 0, minUp = 1; while (t < 240 && dist < T.N * 1.02) { autopilot(c); c.step(); t += DT; let ds = c.s - prev; if (ds < -T.N / 2) ds += T.N; if (ds > T.N / 2) ds -= T.N; dist += ds; prev = c.s; if (t > 6) vmin = Math.min(vmin, kmh()); vmax = Math.max(vmax, kmh()); if (c.hit) { wall++; c.hit = null; } if (!isFinite(c.speed)) nan++; minUp = Math.min(minUp, c.R[4]); if (!lap && dist > T.N) lap = t; }
 ok('autopilot lap', lap, 60, 110, ' s'); ok('lap vmax', vmax, 330, 420, ' km/h'); ok('lap vmin', vmin, 80, 200, ' km/h'); ok('wall hits', wall, 0, 0); ok('NaN', nan, 0, 0); ok('stays upright', minUp, .9, 1);
+// the garage: what the selection dialog promises is what the simulation does, and every vehicle can lap cleanly
+for (const v of VEHICLES) { const n = v.id + ' ', st = v.stats; c.use(v); c.energy = 1; c.input = { throttle: 0, brake: 0, steer: 0, hand: 0, boost: 0 }; c.reset(START); run(2); let t1 = 0, vm = 0; run(5, x => { autopilot(c); c.input.throttle = 1; c.input.brake = 0; if (!t1 && kmh() >= 100) t1 = x; }); ok(n + '0-100 as shown', t1, st.t100 - .06, st.t100 + .06, ' s');
+  c.reset(START, 80); run(40, () => { autopilot(c); c.input.throttle = 1; c.input.brake = 0; vm = Math.max(vm, kmh()); }); ok(n + 'top speed as shown', vm, st.vmax - 5, st.vmax + 5, ' km/h');
+  c.reset(START + 60, 50); c.input = { throttle: .5, brake: 0, steer: 1, hand: 0, boost: 0 }; run(.45); ok(n + 'cornering as shown', Math.abs(c.accel[2]) / 9.81, st.g - .06, st.g + .06, ' g'); ok(n + 'lean into the right-hander', c.lean * 57.3, v.type === 'bike' ? 35 : 0, v.type === 'bike' ? 55 : 0, ' deg');
+  c.reset(START + 100, 42); c.input = { throttle: 1, brake: 0, steer: .8, hand: 1, boost: 0 }; run(.4); c.input.hand = 0; c.input.steer = 0; c.input.throttle = .4; run(1.4); ok(n + 'drift recovery', Math.abs(c.beta) * 57.3, 0, 7, ' deg');
+  c.reset(START + 60, 60); c.input = { throttle: 1, brake: 0, steer: 1, hand: 0, boost: 0 }; let m = 0; run(3, () => { m = Math.max(m, Math.abs(c.d)); c.hit = null; }); ok(n + 'contained by barrier', m, 5, HALF + .3, ' m');
+  c.reset(START); let q = c.s, D = 0, x = 0, w = 0, u = 1; while (x < 200 && D < T.N) { autopilot(c); c.step(); x += DT; let d = c.s - q; if (d < -T.N / 2) d += T.N; if (d > T.N / 2) d -= T.N; D += d; q = c.s; if (c.hit) { w++; c.hit = null; } u = Math.min(u, c.R[4]); } ok(n + 'lap', x, 60, 110, ' s'); ok(n + 'wall hits', w, 0, 0); ok(n + 'stays upright', u, .9, 1); }
+c.use(VEHICLES[0]); c.reset(START);
 const p0 = performance.now(); run(10, () => autopilot(c)); ok('cpu per 60 Hz frame', (performance.now() - p0) / 600, 0, 1, ' ms');
 process.exit(bad ? 1 : 0);
