@@ -4,14 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/bridge.mjs && node test/physics.mjs",
+    "test": "node test/bridge.mjs && node test/physics.mjs && node test/notices.mjs",
     "dev": "vite",
     "build": "vite build",
     "assets": "python3 blender/car.py && python3 blender/cars.py k4 && python3 blender/cars.py s9 && python3 blender/bikes.py vx1 && python3 blender/bikes.py lr2 && python3 blender/city.py && python3 blender/signs.py"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "dependencies": {
     "three": "^0.188.0"
   },
