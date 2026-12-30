@@ -1,0 +1,59 @@
+name: Test
+
+# Runs on pull requests, and is called by pages.yml before every deploy.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  physics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  browser:
+    name: browser (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: flow
+            serve: npm run build && npx vite preview --port 4173 --strictPort
+            url: http://localhost:4173/
+            test: node test/flow.cjs shots
+          - name: shots
+            serve: npx vite --port 5173 --strictPort
+            url: http://localhost:5173/
+            test: node test/shots.cjs shots 960x540 shot:5900:60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --no-shell chromium
+      - name: Run ${{ matrix.name }} test
+        run: |
+          mkdir -p shots
+          (${{ matrix.serve }}) &
+          timeout 60 sh -c 'until curl -sf -o /dev/null ${{ matrix.url }}; do sleep 1; done'
+          ${{ matrix.test }}
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots-${{ matrix.name }}
+          path: shots
+          if-no-files-found: ignore
