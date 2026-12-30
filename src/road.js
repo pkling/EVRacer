@@ -35,7 +35,7 @@ export function buildRoad(scene, mirror) {
     const nA = noise(vec2(d.mul(.018), s.mul(.0105))), nB = noise(vec2(d.mul(.055).add(.3), s.mul(.031))), nC = noise(vec2(d, s).mul(.42)), nD = noise(vec2(d, s).mul(1.9));
     // standing water gathers in the wheel ruts and in broad hollows
     const rut = exp(pow(abs(abs(d).sub(2.9)).mul(1.1), 2).negate()).mul(.16), pud = smoothstep(.47, .66, nA.r.mul(.62).add(nB.r.mul(.44)).add(rut)).mul(tun.mul(.62).oneMinus()).toVar();
-    const seam = smoothstep(.05, .012, abs(fract(s.div(21)).sub(.5)).mul(21)).mul(mid), patch = step(.62, hash(floor(vec2(d.add(8.5).div(5.667), s.div(21))))).mul(.35);
+    const seam = smoothstep(.05, .012, abs(fract(s.div(21)).sub(.5)).mul(21)).mul(mid), patch = step(.62, hash(floor(vec2(d.add(8.5).div(5.667), s.div(21))))).mul(.13);
     // paint
     const aa = max(fwidth(d), .004), as = max(fwidth(s), .01), line = (c, w) => smoothstep(w + .0, w - .0001, abs(d.sub(c)).sub(aa.mul(.5))).mul(1), edge = smoothstep(aa, 0, abs(abs(d).sub(HALF - .75)).sub(.09)), dash = smoothstep(as, 0, abs(fract(s.div(14)).sub(.5).mul(14)).sub(2.6)), lanes = smoothstep(aa, 0, abs(abs(d).sub(2.72)).sub(.075)).mul(dash);
     const ds = s.sub(START + 0.), chk = step(abs(ds), 1.8).mul(step(.5, fract(floor(d.div(.9)).add(floor(ds.div(.9))).mul(.5)))), slot = smoothstep(as, 0, abs(fract(s.sub(START).div(9)).sub(.5).mul(9)).sub(.08)).mul(step(s, START)).mul(step(START - 56, s)).mul(step(1, abs(d))).mul(step(abs(d), 5));
@@ -51,7 +51,7 @@ export function buildRoad(scene, mirror) {
       const cp = U.carInv.mul(vec4(P, 1)).xyz, cl = U.carInv.mul(vec4(l, 0)).xyz, q = cp.xz.add(cl.xz.mul(float(.45).div(max(cl.y, .1)))), bx = abs(q).sub(vec2(1.95, .72)), sh = smoothstep(-.10, .55, length(max(bx, 0)).add(min(max(bx.x, bx.y), 0)));
       const h = normalize(l.add(V)), nh = max(dot(N, h), 0), dq = nh.mul(nh).mul(a2.sub(1)).add(1), ir = float(1).div(l2).mul(pow(max(dot(l, N0), 0), 1.6)).mul(sh);
       dif = dif.add(ir.mul(max(dot(N, l), 0))); spc = spc.add(ir.mul(min(a2.div(dq.mul(dq).mul(3.1416)), 60)).mul(max(dot(N, l), 0))); }
-    const lampI = LC.xyz.mul(tun.mul(-.86).add(1)), irr = lampI.mul(dif).mul(30).add(LC.xyz.mul(tun).mul(.75)).toVar();
+    const lampI = LC.xyz.mul(tun.mul(-.86).add(1)), irr = lampI.mul(dif).mul(19).add(LC.xyz.mul(tun).mul(.75)).toVar();
     // the car's own light
     const c = U.carInv.mul(vec4(P, 1)).xyz, hx = c.x.sub(2.1), hz = abs(c.z).sub(.7), beam = smoothstep(.50, .10, abs(hz).div(max(hx, .1))).mul(smoothstep(.3, 3.5, hx)).mul(exp(hx.mul(-.028))).mul(26).div(hx.mul(hx).mul(.035).add(10)); irr.addAssign(vec3(.80, .90, 1).mul(beam).mul(U.head).mul(smoothstep(3, -.4, c.y)));
     const rz = c.x.add(2.35), rd = vec2(rz, max(abs(c.z).sub(.7), 0)), r2 = dot(rd, rd).add(.55); irr.addAssign(vec3(1, .03, .035).mul(U.brake.mul(3.4).add(.75)).div(r2).mul(smoothstep(.5, -.3, rz)));
@@ -63,7 +63,7 @@ export function buildRoad(scene, mirror) {
     // reflections
     const F = pow(float(1).sub(cosT), 5).mul(.96).add(.035).mul(mix(.80, 1, pud)), off = vec2(g2.x.mul(-1), g2.y).mul(vec2(.10, .30)).mul(mix(1, .5, pud));
     const refl = select(U.mirrorOn.greaterThan(.5), mirrorSample(mirror.rt.texture, off, rough, 5), haze(vec3(0, .3, 0)));
-    const spec = refl.mul(F).add(lampI.mul(spc).mul(F.mul(.6).add(.05)).mul(38));
+    const spec = refl.mul(F).add(lampI.mul(spc).mul(F.mul(.6).add(.05)).mul(22));
     // reflective studs along both edges
     const stud = smoothstep(.09, .05, length(vec2(abs(d).sub(HALF - .32), fract(s.div(7)).sub(.5).mul(7)).mul(vec2(1, .5)))), studC = vec3(.12, .75, 1).mul(stud).mul(3.2);
     return vec4(fogged(diff.add(spec).add(studC), P), 1);

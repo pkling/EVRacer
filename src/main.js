@@ -24,7 +24,7 @@ async function boot() {
 
   // ---- frame
   const A = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, B = { p: new THREE.Vector3(), q: new THREE.Quaternion() }, pos = new THREE.Vector3(), quat = new THREE.Quaternion(), up = new THREE.Vector3(), mat = new THREE.Matrix4(), pmat = new THREE.Matrix4(), cp = new THREE.Vector3(), cv = new THREE.Vector3(), off = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), f = {}, lampF = {}; let acc = 0, t = 0, frameN = 0, cine = 0, cineT = 0, lampK = -1, prevS = 0, vis = 0, hitV = 0, flash = 0, nextFlash = 6, wasBoost = 0;
-  const snap = o => { o.p.set(...car.p); o.q.set(...car.q); }; const drs = { t: 0, n: 0 };
+  const snap = o => { o.p.set(...car.p); o.q.set(...car.q); }; const drs = { t: 0, n: 0 }, seen = new THREE.Vector3(1e6, 0, 0);
   function tick(dt, draw = true) {
     t += dt; U.time.value = t; if (race.demo) autopilot(car, .92); else { input(); if (race.count > 0) { const c0 = Math.ceil(race.count); race.count -= dt; const c1 = Math.ceil(race.count); car.input.throttle = 0; car.input.brake = 1; car.input.boost = 0; car.v[0] *= .9; car.v[2] *= .9; if (c1 !== c0 && c1 > 0 && c1 < 4) { hud.flash(String(c1), .9); audio.c && audio.burst(900, 880, .18, .25, 0, 14); } if (race.count <= 0) { race.on = true; hud.flash('GO', 1.1); chase.trauma = .4; audio.burst(1500, 1480, .4, .3, 0, 14); } } }
     acc = Math.min(acc + dt, .1); while (acc >= DT) { snap(A); const s0 = car.s; car.step(); snap(B); acc -= DT; if (A.p.distanceToSquared(B.p) > 9) { A.p.copy(B.p); A.q.copy(B.q); chase.reset(); fx.reset(); post.cut(); }
@@ -44,7 +44,7 @@ async function boot() {
     hitV *= Math.exp(-dt * 5); const P = post.P, sk = Math.min(car.speed / 100, 1.2); P.shutter.value = Math.min(1.6, (1 / 60 * .5) / Math.max(dt, .004)); P.radial.value = Math.pow(sk, 2.4) * .030 + car.boosting * .055; P.ca.value = .0022 + sk * sk * .0045 + car.boosting * .012 + hitV * .03; P.hit.value = hitV; P.wheel.value = -car.wheels[2].omega * (1 / 60) * .6;
     audio.update(car, U.tunnel.value, passed); hud.draw(dt, car, race);
     if (!draw) { frameN++; return; }
-    const cd = camera.getWorldDirection(off); if (frameN % 5 === 0 || !vis) { const h = Math.hypot(cd.x, cd.z) || 1; vis = city.update(camera.position, cd.x / h, cd.z / h); }
+    const cd = camera.getWorldDirection(off); if (frameN % 5 === 0 || seen.distanceToSquared(camera.position) > 900) { seen.copy(camera.position); const h = Math.hypot(cd.x, cd.z) || 1; vis = city.update(camera.position, cd.x / h, cd.z / h); }
     // passes: mirror -> one probe face -> main -> post
     mirror.n.copy(up); mirror.p.set(f.x, f.y, f.z).addScaledVector(up, .01); U.mirrorOn.value = 0; road.visible = false; scene.userData.ground.visible = false; mirror.render(renderer, scene, camera); road.visible = true; scene.userData.ground.visible = true; cp.copy(pos); cp.y += .35; probe.render(renderer, scene, cp, Q.faces); U.mirrorOn.value = 1; post.render(dt); frameN++;
   }

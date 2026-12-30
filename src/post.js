@@ -25,7 +25,7 @@ export function buildPost(renderer, scene, camera, { samples = 4, taps = 10 } = 
     // closed-form in-scattering of the nearest lamps through rain haze
     const W = worldAt(q), D = W.sub(P.camP), L = min(length(D), 220), rd = normalize(D); let g = vec3(0);
     for (let i = 0; i < NL; i++) { const o = P.camP.sub(U.lampP.element(i).xyz), b = dot(rd, o), h = sqrt(max(dot(o, o).sub(b.mul(b)), .35)); g = g.add(U.lampC.element(i).xyz.mul(atan(L.add(b).div(h)).sub(atan(b.div(h)))).div(h)); }
-    return vec4(c.add(g.mul(P.scat).mul(U.tunnel.mul(.8).add(1))), 1); });
+    return vec4(c.add(g.mul(P.scat).mul(U.tunnel.mul(-.55).add(1))), 1); });
   const hdr1 = rtt(blurred(), null, null, { type: THREE.HalfFloatType });
   // short second pass along the same direction turns the dither of the first into a smooth streak
   const hdr = rtt(Fn(() => { const q = uv(), v0 = vel.sample(q).toVar(), s = hdr1.sample(q).rgb.toVar(), w = float(1).toVar(), j = ign(screenCoordinate.xy.add(37)); for (let i = 0; i < 4; i++) { const qq = clamp(q.add(v0.xy.mul(float(i).add(j).div(4).sub(.5)).mul(2.2 / taps)), .001, .999), k = step(abs(vel.sample(qq).z.sub(v0.z)), .5).toVar(); s.addAssign(hdr1.sample(qq).rgb.mul(k)); w.addAssign(k); } return vec4(s.div(w), 1); })(), null, null, { type: THREE.HalfFloatType });

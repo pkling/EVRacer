@@ -77,7 +77,7 @@ export const BRIDGE = [Math.round(S(5) / LAMP) * LAMP, Math.round(S(9) / LAMP) *
 export const START = Math.round(S(0));
 export const HAIRPIN = [S(17), S(20)];
 export const inRange = (s, [a, b]) => a < b ? s >= a && s <= b : s >= a || s <= b;
-const WHITE = [1, .86, .70], CYAN = [.55, .85, 1], MAG = [1, .45, .75], AMB = [1, .60, .28];
+const WHITE = [1, .86, .70], CYAN = [.55, .85, 1], MAG = [1, .56, .80], AMB = [1, .60, .28];
 const ZONES = [[0, WHITE], [S(4), CYAN], [S(9), MAG], [S(13), CYAN], [S(16), AMB], [S(21), MAG], [S(26), WHITE]];
 ZONES[0][0] = S(28);
 export function lampColor(s) {
