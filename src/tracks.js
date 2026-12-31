@@ -1,5 +1,5 @@
 // The two cities. Plain data: circuit, atmosphere and city layout all read from here. Colours are linear RGB.
-const WHITE = [1, .86, .70], CYAN = [.55, .85, 1], MAG = [1, .56, .80], AMB = [1, .60, .28], GOLD = [1, .70, .30], JADE = [.50, 1, .76], RED = [1, .42, .28];
+const WHITE = [1, .86, .70], CYAN = [.55, .85, 1], MAG = [1, .56, .80], AMB = [1, .60, .28], PALE = [.74, .62, .54], RED = [1, .15, .09];
 // section fields (start, tunnel, bridge, hairpin, zones) name control points of the circuit by index
 export const TRACKS = [{
   id: 'tokyo', name: 'TOKYO', native: '東京', lang: 'ja', kind: 'Bay circuit', km: 6.1,
@@ -12,9 +12,9 @@ export const TRACKS = [{
   ],
   start: 0, tunnel: [13, 16], bridge: [5, 9], hairpin: [17, 20], towers: [1277, 1571, 1865],
   zones: [[28, WHITE], [4, CYAN], [9, MAG], [13, CYAN], [16, AMB], [21, MAG], [26, WHITE]],
-  mood: { // haze: two low tones, a third laid over them, zenith. tint: light rising from the streets. lamp: warm shop interiors. neon: tube colours. edge: barrier light on straights and in bends, road studs
+  mood: { // haze: two low tones, a third laid over them, zenith. tint: light rising from the streets. lamp: warm shop interiors. neon: tube colours. edge: barrier light on straights and in bends, road studs. arrow: chevrons in gentle and tight bends. lacquer: lantern light on painted timber
     haze: [[.050, .034, .098], [.125, .038, .085], [.0, .030, .052], [.0105, .0125, .028]], dens: .00108, clouds: [[.12, .040, .095], [.030, .075, .125]],
-    tint: [[1, .30, .55], [.25, .72, 1], [1, .55, .22]], neon: [[1, .12, .10], [1, .42, .06], [.05, .75, 1], [.36, .22, 1], [1, .07, .5]], edge: [[.05, .62, 1], [1, .06, .32], [.12, .75, 1]], beams: [[.5, .75, 1], [1, .5, .7]], lamp: [[1, .72, .42]],
+    tint: [[1, .30, .55], [.25, .72, 1], [1, .55, .22]], neon: [[1, .12, .10], [1, .42, .06], [.05, .75, 1], [.36, .22, 1], [1, .07, .5]], edge: [[.05, .62, 1], [1, .06, .32], [.12, .75, 1]], beams: [[.5, .75, 1], [1, .5, .7]], lamp: [[1, .72, .42]], arrow: [[1, .36, .02], [1, .05, .05]], lacquer: [[1, .50, .18]],
   },
   bay: [1290, 600, 760, 640],   // centre x, z and radii of the water
   near: ['b_megablock', 'b_market', 'b_midrise', 'b_slab', 'b_midrise', 'b_cantilever', 'b_megablock'], tall: ['b_finned', 'b_twisted', 'b_twin', 'b_diagrid', 'b_cylinder', 'b_slab', 'b_finned', 'b_cantilever', 'b_twisted'],
@@ -35,10 +35,10 @@ export const TRACKS = [{
     [-985, -3, 975], [-985, -14, 840], [-985, -18, 700], [-985, -13, 560], [-990, -2, 430], [-1015, 8, 310], [-1090, 15, 215], [-1195, 21, 130], [-1240, 26, 0], [-1180, 30, -125], [-1050, 33, -160], [-920, 35, -90], [-760, 36, -10],
   ],
   start: 0, tunnel: [34, 39], bridge: [10, 13], hairpin: [42, 46], towers: [],
-  zones: [[47, GOLD], [6, RED], [13, JADE], [25, GOLD], [34, WHITE], [40, RED], [44, GOLD]],
+  zones: [[47, RED], [6, PALE], [13, RED], [25, PALE], [40, RED], [44, PALE]],
   mood: {
-    haze: [[.098, .052, .034], [.150, .058, .034], [.004, .026, .024], [.017, .014, .018]], dens: .00150, clouds: [[.150, .062, .034], [.050, .070, .066]],
-    tint: [[1, .46, .16], [.32, .95, .70], [1, .24, .12]], neon: [[1, .10, .05], [1, .46, .07], [.08, 1, .62], [1, .30, .06], [1, .05, .12]], edge: [[1, .50, .08], [1, .05, .05], [.10, 1, .62]], beams: [[1, .72, .40], [.45, 1, .80]], lamp: [[1, .50, .16]],
+    haze: [[.036, .023, .025], [.084, .019, .019], [.011, .006, .007], [.010, .009, .012]], dens: .00140, clouds: [[.150, .024, .020], [.052, .026, .026]],
+    tint: [[1, .13, .07], [1, .42, .24], [1, .08, .08]], neon: [[1, .05, .03], [1, .11, .04], [1, .72, .48], [1, .05, .03], [1, .04, .08]], edge: [[1, .05, .03], [1, .05, .03], [1, .10, .06]], beams: [[1, .16, .10], [1, .75, .60]], lamp: [[1, .50, .20]], arrow: [[1, .40, .02], [1, .40, .02]], lacquer: [[1, .26, .13]],
   },
   river: true, viaduct: [2064, 3225],   // the spiral stands clear of the hillside
   near: ['b_stilt', 'b_tenement', 'b_midrise', 'b_stilt', 'b_megablock', 'b_tenement', 'b_market'], tall: ['b_eave', 'b_lattice', 'b_slab', 'b_eave', 'b_finned', 'b_lattice', 'b_cylinder', 'b_twin', 'b_tenement'],

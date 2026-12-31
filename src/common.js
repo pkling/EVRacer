@@ -12,7 +12,7 @@ export const U = {
 };
 // the city's palette, set by mood(); see tracks.js for what each entry colours
 const C3 = n => Array.from({ length: n }, () => uniform(new THREE.Vector3()));
-export const M = { haze: C3(4), clouds: C3(2), tint: C3(3), neon: C3(5), edge: C3(3), beams: C3(2), lamp: C3(1), dens: uniform(0) };
+export const M = { haze: C3(4), clouds: C3(2), tint: C3(3), neon: C3(5), edge: C3(3), beams: C3(2), lamp: C3(1), arrow: C3(2), lacquer: C3(1), dens: uniform(0) };
 export const mood = m => { for (const k in M) k === 'dens' ? M.dens.value = m.dens : m[k].forEach((c, i) => M[k][i].value.set(...c)); };
 export const NL = 6;
 export function fit(v) {

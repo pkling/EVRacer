@@ -62,7 +62,7 @@ export function cityMaterial(atlas) {
     }).ElseIf(id.equal(7), () => { // ---------- lacquer, timber and glazed roof tile, lit from below by the lanterns
       const tile = prm.lessThan(.3), rib = mix(sin(uvw.x.mul(11.4)).mul(.5).add(.5), .5, smoothstep(.15, .5, fw.x)), lap = mix(smoothstep(0, .25, fract(uvw.y.mul(2.6))), .8, smoothstep(.1, .3, fw.y));
       const alb = select(tile, mix(vec3(.030, .040, .044), vec3(.018, .075, .060), step(.15, prm)).mul(rib.mul(1.5).add(.35)).mul(lap.mul(.6).add(.4)), select(prm.lessThan(.6), vec3(.42, .035, .016), select(prm.lessThan(.85), vec3(.16, .070, .030), vec3(.62, .34, .07)))).mul(n2.g.mul(.5).add(.7)).toVar();
-      const wet = pow(float(1).sub(max(dot(N, V), 0)), 4).mul(.6).add(.05), warm = vec3(1, .50, .18).mul(select(tile, .10, float(.62).sub(N.y.mul(.55)))).mul(ao.mul(.7).add(.3));
+      const wet = pow(float(1).sub(max(dot(N, V), 0)), 4).mul(.6).add(.05), warm = M.lacquer[0].mul(select(tile, .10, float(.62).sub(N.y.mul(.55)))).mul(ao.mul(.7).add(.3));
       out.assign(alb.mul(amb.mul(3.2).add(lampDiffuse(P, N).mul(ao)).add(warm)).add(haze(R).mul(1.4).add(tint.mul(street).mul(.25)).mul(wet).mul(select(tile, rib.add(.4), 1)).mul(ao)));
       out.assign(select(prm.greaterThan(.98), vec3(1, .085, .022).mul(max(dot(N, V), 0).mul(1.5).add(.35)), out));
     }).Else(() => { // ---------- cladding, metalwork
