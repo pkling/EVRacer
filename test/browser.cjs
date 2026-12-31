@@ -1,0 +1,10 @@
+// Chromium with WebGPU in software, shared by every browser test.
+const { chromium } = require(process.env.PW || 'playwright');
+exports.launch = () => chromium.launch({ channel: 'chromium', args: ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--autoplay-policy=no-user-gesture-required'] });
+exports.PREVIEW = process.env.URL || 'http://localhost:4173/'; exports.DEV = process.env.URL || 'http://localhost:5173/';
+/** collects failures: must() compares, within() checks a range, watch() adds everything the page complains about */
+exports.checks = () => { const errs = [], say = (p, n, v) => { if (!p) errs.push(`${n}: ${v}`); console.log(p ? 'ok  ' : 'FAIL', n, p ? '' : v); };
+  return { errs, must: (n, a, b) => say(JSON.stringify(a) === JSON.stringify(b), n, `${JSON.stringify(a)} should be ${JSON.stringify(b)}`), within: (n, v, a, b) => say(v >= a && v <= b, n, `${v} should be within [${a}, ${b}]`),
+    watch: (p, allow = /404/) => { p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.stack?.slice(0, 900)); }); p.on('console', m => { if (m.type() === 'error' && !allow.test(m.text())) { errs.push(m.text().slice(0, 300)); console.log('console error', m.text().slice(0, 1800)); } }); } }; };
+/** how much the 3D picture varies, with everything over it made transparent (hiding it would take the focus away): a black or broken frame is close to 0 */
+exports.contrast = async p => p.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = 96; c.height = 54; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 96, 54); const a = x.getImageData(0, 0, 96, 54).data; let s = 0, q = 0; for (let k = 0; k < a.length; k += 4) { const l = a[k] * .3 + a[k + 1] * .59 + a[k + 2] * .11; s += l; q += l * l; } const n = a.length / 4; return +Math.sqrt(q / n - (s / n) ** 2).toFixed(1); }, (await p.screenshot({ style: 'body > :not(#view) { opacity: 0 !important }' })).toString('base64'));

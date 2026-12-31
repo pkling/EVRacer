@@ -40,7 +40,7 @@ Pick one with **Choose vehicle** on the title screen. The choice is remembered. 
 | `vx1` | VOLTAIC VX-1 | Superbike | 1.7 s | 340 km/h | 1.9 g | 4.2 s |
 | `lr2` | PULSE LR-2 | Power cruiser | 2.0 s | 300 km/h | 1.8 g | 5.6 s |
 
-Top speeds are without boost. `npm test` measures the first three figures in the simulation and fails if they stop matching.
+Top speeds are without boost. `npm test` measures the first three figures in the simulation and fails if they, or this table, stop matching.
 
 | Input | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -78,8 +78,9 @@ Boost drains the cyan bar. Drifting and braking refill it.
 ```bash
 pip install bpy pillow
 npm run assets
-npm test                       # bridge clearances, vehicle dynamics, track clearances and licence notices, headless
-node test/flow.cjs /tmp        # full game flow against `npx vite preview`
+npm test                       # physics, tracks, bridge, game logic, data and licence notices, headless
+node test/ui.cjs               # dialogs, controls, laps and failed downloads against `npx vite preview`
+node test/flow.cjs /tmp        # draws every vehicle and both cities against `npx vite preview`
 node test/shots.cjs /tmp 960x540 shot:5900:60   # review frames against `npm run dev`; TRACK=chongqing picks the track
 npm run covers                 # the track card pictures, drawn by the game running in `npm run dev`
 ```
