@@ -7,7 +7,7 @@ Browser racing game: Three.js on WebGPU, plain ES modules, built with Vite. Mode
 ```bash
 npm ci
 npm run dev        # http://localhost:5173
-npm test           # bridge clearances, vehicle dynamics, track clearances, licence notices
+npm test           # every test/*.mjs side by side: headless, a few seconds
 npm run build      # static site in dist/
 ```
 
@@ -16,13 +16,20 @@ Browser tests, needed for changes to rendering, UI or loading (they run WebGPU i
 ```bash
 mkdir -p /tmp/shots
 npx vite preview &                 # after npm run build; port 4173
-node test/flow.cjs /tmp/shots      # full game flow
+node test/ui.cjs                   # dialogs, controls, laps, failures; undrawn, so quick. `node test/ui.cjs laps` runs one group
+node test/flow.cjs /tmp/shots      # draws every vehicle, both cities and a race
 npm run dev &                      # port 5173
 node test/shots.cjs /tmp/shots 960x540 shot:5900:60   # then look at the picture
 TRACK=chongqing node test/shots.cjs /tmp/shots 960x540 cq:2120:60
 ```
 
 CI (`.github/workflows/test.yml`, Node 22) runs all of these on every pull request. A push to `main` runs them again and then deploys to GitHub Pages, so merging to `main` publishes the game.
+
+Where a new test goes:
+
+- Anything that works without a browser goes in a `test/*.mjs` file. `npm test` picks new files up on its own; a file fails by exiting with 1.
+- Anything about the interface, input or race rules goes in `test/ui.cjs`. Its pages use `?test`, which starts the game but never draws, and they step time with `__game.tick(1 / 60, false)`.
+- `test/flow.cjs` and `test/shots.cjs` are only for what must be drawn. A frame takes over a second in software, so never wait for the game's own clock there: skip ahead undrawn, then draw a frame or two.
 
 ## Licences: update them with every dependency change
 
@@ -57,13 +64,13 @@ python3 blender/cars.py k4     # or just one piece; commands are in package.json
 
 - `blender/signs.py` puts the game's own car in the page icon, so run it after `blender/car.py`.
 - `--fast` on the vehicle scripts makes a rough draft but still overwrites the real `.glb` and `.webp`. Never commit its output.
-- When a model's size changes, update `bytes` in `src/vehicles.js`, or the figure beside the city's file in `src/tracks.js`. The loading bar uses them.
+- When a model's size changes, update `bytes` in `src/vehicles.js`, or the figure beside the city's file in `src/tracks.js`. The loading bar uses them, and `npm test` allows them to be 3% out.
 - Everything is made in this repository, and the README says so. Don't bring in outside models, textures, fonts or audio without asking the owner.
 
 ## Keep in step
 
-- Vehicle data lives in `src/vehicles.js`. If handling changes, update `stats` there and the README table; `npm test` checks `stats` against the simulation, but not the README.
-- Accent colours are repeated in `finish()` in `blender/parts.py` for the selection pictures. Change them there too.
+- Vehicle data lives in `src/vehicles.js`. If handling changes, update `stats` there and the README table; `npm test` checks both.
+- Accent colours are repeated in `finish()` in `blender/parts.py` for the selection pictures. Change them there too; `npm test` compares them.
 - Bridge dimensions live in `src/bridge.json`, read by both `src/bridge.js` and `blender/city.py`. After changing them, regenerate the city.
 - `src/glyphs.js` is the game's typeface, used by the HUD, `blender/signs.py` and `blender/signs_chongqing.py`. After changing it, regenerate both sign sets. Chinese characters are drawn in `blender/hanzi.py`.
 - Track data lives in `src/tracks.js`. The course decides everything placed along it, so after changing one run `npm test` and look at frames from all round the lap. Tokyo's bridge is the only one built from `src/bridge.json`.
@@ -71,6 +78,6 @@ python3 blender/cars.py k4     # or just one piece; commands are in package.json
 - Track cards (`public/assets/track-<id>.webp`) are frames from the game. After a visible change to a city, start `npm run dev` and run `npm run covers`.
 - `track.js` and `bridge.js` export live bindings that change when a track is picked. Read them when needed; don't copy them into constants when a module loads.
 - A new track needs an entry in `src/tracks.js`, a Blender city and sign script, lines in the `assets` script, a view in `test/covers.cjs`, its card picture and a README row. `test/tracks.mjs` picks it up on its own.
-- A new vehicle needs an entry in `src/vehicles.js`, a Blender script, a line in the `assets` script, its `.glb` and `.webp`, a README row and an update to `test/flow.cjs`.
+- A new vehicle needs an entry in `src/vehicles.js`, a Blender script, a line in the `assets` script, its `.glb` and `.webp`, a README row and an update to the vehicle lists in `test/flow.cjs` and `test/ui.cjs`.
 
 Update this file when any of these steps change.

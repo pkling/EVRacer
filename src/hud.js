@@ -1,6 +1,6 @@
 // Minimal instrument cluster set in the game's own stroke typeface.
 import { text } from './glyphs.js'; import { T, START } from './track.js';
-export const fmt = t => t == null ? '-:--.---' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor(t * 1000 % 1000)).padStart(3, '0')}`;
+export const fmt = t => { if (t == null) return '-:--.---'; const ms = Math.round(t * 1000), p = (n, l) => String(n).padStart(l, '0'); return `${Math.floor(ms / 60000)}:${p(Math.floor(ms / 1000) % 60, 2)}.${p(ms % 1000, 3)}`; };   // whole milliseconds first: adding up time steps leaves 0.0499999
 export class Hud {
   constructor(cv) { this.cv = cv; this.c = cv.getContext('2d'); this.v = 0; this.msg = null; this.map(); this.resize(); }
   map() { let a = 1e9, b = -1e9, p = 1e9, q = -1e9; for (let i = 0; i < T.N; i++) { a = Math.min(a, T.X[i]); b = Math.max(b, T.X[i]); p = Math.min(p, T.Z[i]); q = Math.max(q, T.Z[i]); } this.bb = [a, b, p, q]; }   // extent of the circuit in use
