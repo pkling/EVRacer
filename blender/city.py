@@ -386,9 +386,10 @@ def koi():
     fin([(-.27, 0, -.085), (-.31, 0, -.075), (-.35, 0, -.062)], [(-.33, 0, -.175), (-.41, 0, -.19), (-.43, 0, -.11)], 12, 6); return b.obj('p_koi', .2, 16, None)
 def named(n, f): f.__name__ = n; return f
 BL = [megablock, finned, cylinder, twisted, arcology, twin, diagrid, slab, cantilever, spire, market, midrise]; PR = [lamp, gantry, tunnelring, pylon, stay, anchor, pier, skybridge, billboard, flyer, startarch, stand, koi, named('p_barrier', lambda: barrier('p_barrier')), named('p_barrier_far', lambda: barrier('p_barrier_far', lo=True)), named('p_barrier_tunnel', lambda: barrier('p_barrier_tunnel', fence=False)), named('p_barrier_tunnel_far', lambda: barrier('p_barrier_tunnel_far', fence=False, lo=True))]
-if __name__ == '__main__':
-    objs = [f() for f in BL + PR if not ONLY or f.__name__ in ONLY]; print('TOTAL', sum(len(o.data.polygons) for o in objs))
-    if not PREVIEW: export('public/assets/city.glb', objs)
+def produce(fs, path):
+    """build every item of a kit and export it, or with --preview render a picture of each"""
+    objs = [f() for f in fs if not ONLY or f.__name__ in ONLY]; print('TOTAL', sum(len(o.data.polygons) for o in objs))
+    if not PREVIEW: export(path, objs)
     else:
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 12; sc.cycles.use_denoising = True; sc.render.resolution_x = 1500; sc.render.resolution_y = 640; w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .55, .65, 1); sc.view_settings.view_transform = 'Standard'
         m = bpy.data.materials.new('v'); m.use_nodes = True; nt = m.node_tree; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(a.outputs[0], sp.inputs[0]); cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.interpolation = 'CONSTANT'
@@ -399,3 +400,4 @@ if __name__ == '__main__':
         bpy.ops.object.light_add(type='SUN', rotation=(.7, .4, 0)); bpy.context.object.data.energy = 3; cd = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cd); sc.collection.objects.link(co); sc.camera = co; cd.clip_end = 5000; cd.clip_start = .01; cd.lens = 40
         for o_ in objs: # one framed picture per item
             o_.hide_render = False; P = np.array([v[:] for v in o_.bound_box]); c = P.mean(0); r = np.linalg.norm(P.max(0) - P.min(0)) / 2; loc = c + np.array([-.62, .62, .36]) * r * 2.9; co.location = loc; co.rotation_euler = Vector(c - loc).to_track_quat('-Z', 'Y').to_euler(); sc.render.filepath = f'{OUT}/{o_.name}.png'; bpy.ops.render.render(write_still=True); o_.hide_render = True
+if __name__ == '__main__': produce(BL + PR, 'public/assets/city.glb')

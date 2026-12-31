@@ -52,4 +52,5 @@ export const VEHICLES = [NA01, {
   paint: [[.30, .33, .38], [.20, .17, .34], [.34, .10, .46]], accent: [.62, .20, 1],
 }];
 export const byId = id => VEHICLES.find(v => v.id === id) || VEHICLES[0];
-export const bestKey = v => v.id === 'na01' ? 'evracer.best' : 'evracer.best.' + v.id;     // the NA-01 keeps times set before there was a garage
+// one best lap per vehicle and circuit; the plain keys keep times set before there was a garage or a second circuit
+export const bestKey = (v, track = 'tokyo') => 'evracer.best' + (track === 'tokyo' ? '' : '.' + track) + (v.id === 'na01' ? '' : '.' + v.id);

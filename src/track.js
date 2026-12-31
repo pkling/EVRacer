@@ -1,16 +1,12 @@
-// The circuit: one closed ribbon, sampled every metre. Shared by physics, rendering and city layout.
+// The circuit in use: one closed ribbon, sampled every metre. Shared by physics, rendering and city layout.
+import { TRACKS, trackById } from './tracks.js';
 export const HALF = 8.5;            // drivable half width (m)
 export const LAMP = 28;             // street-lamp spacing (m)
-const CP = [ // x, height, z — start straight, bay sweep, viaduct, tunnel, hairpin, esses
-  [-520, 4, 0], [-200, 4, 0], [120, 4, 0], [430, 5, 6], [690, 11, 70], [890, 22, 220], [985, 34, 430], [965, 43, 650], [830, 48, 830],
-  [640, 48, 935], [450, 44, 985], [290, 42, 1075], [130, 40, 1170], [-70, 34, 1215], [-320, 24, 1220], [-600, 15, 1220], [-880, 10, 1218],
-  [-1110, 8, 1180], [-1235, 8, 1060], [-1215, 8, 925], [-1090, 10, 850], [-930, 16, 800], [-835, 21, 690], [-880, 20, 555], [-1015, 14, 450], [-1120, 9, 320], [-1105, 6, 160], [-1000, 4.6, 45], [-800, 4, 0],
-];
 const v = (a, b, c, d, t) => { // uniform cubic B-spline: C2, so curvature is continuous
   const t2 = t * t, t3 = t2 * t;
   return (a * (1 - 3 * t + 3 * t2 - t3) + b * (4 - 6 * t2 + 3 * t3) + c * (1 + 3 * t + 3 * t2 - 3 * t3) + d * t3) / 6;
 };
-function build() {
+function build(CP) {
   const n = CP.length, raw = [];
   for (let i = 0; i < n; i++) for (let k = 0; k < 400; k++) {
     const p = [0, 1, 2, 3].map(j => CP[(i + j) % n]), t = k / 400;
@@ -39,7 +35,7 @@ function build() {
   BK.set(bk);
   return { N, len, step, X, Y, Z, TX, TY, TZ, K, BK };
 }
-export const T = build();
+export let T, TRACK;   // live bindings: useTrack() below replaces them, and everything derived from them
 export const wrapS = s => ((s % T.N) + T.N) % T.N;   // arc-length parameter is in samples (~1 m)
 const lerpA = (A, i, j, f) => A[i] + (A[j] - A[i]) * f;
 
@@ -70,18 +66,18 @@ export function nearest(x, z, hint = -1, span = 30) {
   for (let k = 0; k < 2; k++) { const f = frame(s, _f); s += ((x - f.x) * f.tx + (z - f.z) * f.tz) / (hz * hz) / T.step; }
   return wrapS(s);
 }
-// Districts, in fractions of the lap. col = lamp colour (linear), fog = haze tint
-const S = i => nearest(CP[i][0], CP[i][2]);
-export const TUNNEL = [Math.round(S(13) / LAMP) * LAMP, Math.round(S(16) / LAMP) * LAMP];
-export const BRIDGE = [Math.round(S(5) / LAMP) * LAMP, Math.round(S(9) / LAMP) * LAMP];
-export const START = Math.round(S(0));
-export const HAIRPIN = [S(17), S(20)];
+// Districts. ZONES: where each lamp colour begins
+export let TUNNEL, BRIDGE, START, HAIRPIN; let ZONES;
 export const inRange = (s, [a, b]) => a < b ? s >= a && s <= b : s >= a || s <= b;
-const WHITE = [1, .86, .70], CYAN = [.55, .85, 1], MAG = [1, .56, .80], AMB = [1, .60, .28];
-const ZONES = [[0, WHITE], [S(4), CYAN], [S(9), MAG], [S(13), CYAN], [S(16), AMB], [S(21), MAG], [S(26), WHITE]];
-ZONES[0][0] = S(28);
+/** switch circuit; whatever was built from the old one must be rebuilt */
+export function useTrack(id) {
+  TRACK = trackById(id); T = build(TRACK.cp); const S = i => nearest(TRACK.cp[i][0], TRACK.cp[i][2]), post = i => Math.round(S(i) / LAMP) * LAMP;
+  TUNNEL = TRACK.tunnel.map(post); BRIDGE = TRACK.bridge.map(post); START = Math.round(S(TRACK.start)); HAIRPIN = TRACK.hairpin.map(S);
+  ZONES = TRACK.zones.map(([i, c]) => [S(i), c]).sort((a, b) => a[0] - b[0]); return TRACK;
+}
+useTrack(TRACKS[0].id);
 export function lampColor(s) {
-  const z = ZONES.slice().sort((a, b) => a[0] - b[0]); let i = z.length - 1; for (let k = 0; k < z.length; k++) if (z[k][0] <= s) i = k;
+  const z = ZONES; let i = z.length - 1; for (let k = 0; k < z.length; k++) if (z[k][0] <= s) i = k;
   const a = z[i], b = z[(i + 1) % z.length], end = b[0] > a[0] ? b[0] : b[0] + T.N, t = Math.max(0, 1 - (end - s) / 60);
   return a[1].map((c, k) => c + (b[1][k] - c) * t);
 }

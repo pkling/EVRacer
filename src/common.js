@@ -10,6 +10,10 @@ export const U = {
   accent: uniform(new THREE.Vector3()), paintA: uniform(new THREE.Vector3()), paintB: uniform(new THREE.Vector3()), paintC: uniform(new THREE.Vector3()),
   lampP: uniformArray([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()), 'vec4'), lampC: uniformArray([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()), 'vec4'),
 };
+// the city's palette, set by mood(); see tracks.js for what each entry colours
+const C3 = n => Array.from({ length: n }, () => uniform(new THREE.Vector3()));
+export const M = { haze: C3(4), clouds: C3(2), tint: C3(3), neon: C3(5), edge: C3(3), beams: C3(2), lamp: C3(1), dens: uniform(0) };
+export const mood = m => { for (const k in M) k === 'dens' ? M.dens.value = m.dens : m[k].forEach((c, i) => M[k][i].value.set(...c)); };
 export const NL = 6;
 export function fit(v) {
   const bike = v.type === 'bike'; U.box.value.set(...v.box); U.hubs.value.set(v.wb, -v.wb, v.rF - .42, v.rF * .83); U.slab.value.set(bike ? 0 : v.trackF - .045, bike ? .10 : 9); U.shade.value.set(...v.shade); U.nose.value.set(...v.lamp); U.glow.value.set(...v.glow);
@@ -33,21 +37,20 @@ export const noise = (uv) => texture(noiseTex, uv);
 export const hash = p => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 export const hash3 = p => fract(sin(vec3(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)), dot(p, vec2(419.2, 371.9)))).mul(43758.5453));
 export const hue = h => cos(vec3(0, .33, .67).add(h).mul(6.2832)).mul(.5).add(.5);
-// curated neon palette: red-orange 0, amber .1, cyan .5, violet .75, magenta .9
-export const neonColor = h => { const c = hue(h.mul(-1).add(0)); return mix(vec3(1, .12, .10), mix(vec3(1, .42, .06), mix(vec3(.05, .75, 1), mix(vec3(.36, .22, 1), vec3(1, .07, .5), smoothstep(.76, .86, h)), smoothstep(.6, .72, h)), smoothstep(.3, .4, h)), smoothstep(.03, .07, h)); };
+// curated neon palette. Tokyo: red-orange 0, amber .1, cyan .5, violet .75, magenta .9
+export const neonColor = h => { const c = hue(h.mul(-1).add(0)); return mix(M.neon[0], mix(M.neon[1], mix(M.neon[2], mix(M.neon[3], M.neon[4], smoothstep(.76, .86, h)), smoothstep(.6, .72, h)), smoothstep(.3, .4, h)), smoothstep(.03, .07, h)); };
 
 // --- atmosphere: one haze function shared by sky, fog and rough reflections so the skyline melts into the air
 export const haze = Fn(([dir]) => {
   const up = dir.y, az = atan(dir.z, dir.x);
   const a = sin(az.mul(2).add(.6)).mul(.5).add(.5), b = sin(az.mul(3).sub(1.1)).mul(.5).add(.5);
-  const low = mix(vec3(.050, .034, .098), vec3(.125, .038, .085), a).add(vec3(.0, .030, .052).mul(b)).toVar();
-  const band = exp(max(up, 0).mul(-4.2)), high = vec3(.0105, .0125, .028);
+  const low = mix(M.haze[0], M.haze[1], a).add(M.haze[2].mul(b)).toVar();
+  const band = exp(max(up, 0).mul(-4.2)), high = M.haze[3];
   return mix(high, low, band).mul(U.tunnel.mul(-.75).add(1)).add(U.flash.mul(vec3(.10, .12, .2)).mul(band.mul(.6).add(.4)));
 });
-export const DENS = .00108;
 export const transmit = (wp) => { // height-weighted extinction between camera and point
   const d = wp.sub(cameraPosition), l = length(d), hy = max(wp.y.add(cameraPosition.y).mul(.5), 0);
-  return exp(l.mul(-DENS).mul(exp(hy.mul(-.0062)).mul(.92).add(.22)).mul(U.tunnel.mul(-.5).add(1)));
+  return exp(l.mul(M.dens.negate()).mul(exp(hy.mul(-.0062)).mul(.92).add(.22)).mul(U.tunnel.mul(-.5).add(1)));
 };
 export const fogged = (col, wp) => { const t = transmit(wp); return mix(haze(normalize(wp.sub(cameraPosition))), col, t); };
 

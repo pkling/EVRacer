@@ -172,11 +172,13 @@ def stage(w, h, px, py, samples, alpha=False, bg=.02):
     wd = bpy.data.worlds.new('w'); sc.world = wd; wd.use_nodes = True; wd.node_tree.nodes['Background'].inputs[0].default_value = (bg, bg, bg * 1.2, 1); cd = bpy.data.cameras.new('c'); cd.type = 'ORTHO'; cd.ortho_scale = max(w, h); co = bpy.data.objects.new('c', cd); co.location = (w / 2, h / 2, 30); cd.clip_end = 60; sc.collection.objects.link(co); sc.camera = co; return sc
 def save(path, fmt, q=88, alpha=False): i = bpy.context.scene.render.image_settings; i.file_format = fmt; i.color_mode = 'RGBA' if alpha else 'RGB'; i.quality = q; bpy.context.scene.render.filepath = os.path.abspath(path); bpy.ops.render.render(write_still=True); print('wrote', path, os.path.getsize(path))
 def fresh(): reset(); CACHE.clear()
-if 'atlas' in WHAT:
+def atlas(screens, wide, tall, name):
     fresh(); stage(16, 16, SIZE, SIZE, int(arg('--samples', 24)))
-    for i, f in enumerate([neoterra, helix, kaido, mirai, orbital, synbank, apex, sakura]): f((i % 4) * 4 + 2, 14 - (i // 4) * 4)
+    for i, f in enumerate(screens): f((i % 4) * 4 + 2, 14 - (i // 4) * 4)
     for i in range(16): wide(i, (i % 4) * 4 + 2, 7.5 - i // 4); tall(i, i + .5, 2)
-    save(OUT + '/signs.webp', 'WEBP', 86)
+    save(f'{OUT}/{name}.webp', 'WEBP', 86)
+if __name__ != '__main__': WHAT = []
+if 'atlas' in WHAT: atlas([neoterra, helix, kaido, mirai, orbital, synbank, apex, sakura], wide, tall, 'signs')
 if 'mark' in WHAT: # title: white tubes on polished backing letters, lit red from behind
     fresh(); stage(15, 2.5, 1500, 250, 96, True, .30); k = dict(w=.622, gap=.233, slant=.16); L = [soften([(*p, 0) for p in l], .12) for l in lay('NEON APEX', 7.5, 1.26, 1.8, **k)]; sh = lambda dx, dy, z: [[(p[0] + dx, p[1] + dy, z) for p in l] for l in L]
     tube(sh(.06, -.06, .0), .125, glow('#ff1238', 6, 0)); tube(sh(0, 0, .30), .098, paint('#ffffff', .16, .0, 1.)); tube(sh(-.012, .018, .395), .026, glow('#ffffff', 3, 0))      # red halo tube, porcelain letter, white filament
