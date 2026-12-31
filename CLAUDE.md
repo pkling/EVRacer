@@ -36,10 +36,12 @@ Where a new test goes:
 `README.md` must open with the title, then this line on its own, before any description, badge, picture or other text:
 
 ```markdown
-**[▶ Play it in your browser](https://pkling.github.io/EVRacer/)**
+**[▶ Play it in your browser](https://neon-apex.pkling.ca/)**
 ```
 
 Keep it there through every README edit. If the site's address changes, update the link in the README and here in the same commit.
+
+The address is set in two places outside this repository: a `neon-apex` CNAME to `pkling.github.io` in the DNS of `pkling.ca` (Namecheap), and the custom domain under Settings → Pages on GitHub. A `CNAME` file does nothing here, because the site is deployed by a workflow.
 
 ## Licences: update them with every dependency change
 
