@@ -31,6 +31,16 @@ Where a new test goes:
 - Anything about the interface, input or race rules goes in `test/ui.cjs`. Its pages use `?test`, which starts the game but never draws, and they step time with `__game.tick(1 / 60, false)`.
 - `test/flow.cjs` and `test/shots.cjs` are only for what must be drawn. A frame takes over a second in software, so never wait for the game's own clock there: skip ahead undrawn, then draw a frame or two.
 
+## README: the play link comes first
+
+`README.md` must open with the title, then this line on its own, before any description, badge, picture or other text:
+
+```markdown
+**[▶ Play it in your browser](https://pkling.github.io/EVRacer/)**
+```
+
+Keep it there through every README edit. If the site's address changes, update the link in the README and here in the same commit.
+
 ## Licences: update them with every dependency change
 
 The game is MIT. Third-party notices ship with it, so whenever a dependency is added, removed or upgraded, update these in the same commit:
