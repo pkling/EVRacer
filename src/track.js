@@ -78,6 +78,6 @@ export function useTrack(id) {
 useTrack(TRACKS[0].id);
 export function lampColor(s) {
   const z = ZONES; let i = z.length - 1; for (let k = 0; k < z.length; k++) if (z[k][0] <= s) i = k;
-  const a = z[i], b = z[(i + 1) % z.length], end = b[0] > a[0] ? b[0] : b[0] + T.N, t = Math.max(0, 1 - (end - s) / 60);
+  const a = z[i], b = z[(i + 1) % z.length], t = Math.max(0, 1 - wrapS(b[0] - s) / 60);   // wrapped: a district can run over the end of the lap
   return a[1].map((c, k) => c + (b[1][k] - c) * t);
 }

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test/bridge.mjs && node test/physics.mjs && node test/tracks.mjs && node test/notices.mjs",
+    "test": "node --test \"test/*.mjs\"",
     "dev": "vite",
     "build": "vite build",
     "assets": "python3 blender/car.py && python3 blender/cars.py k4 && python3 blender/cars.py s9 && python3 blender/bikes.py vx1 && python3 blender/bikes.py lr2 && python3 blender/city.py && python3 blender/chongqing.py && python3 blender/signs.py && python3 blender/signs_chongqing.py",

@@ -32,11 +32,15 @@ jobs:
           - name: flow
             serve: npm run build && npx vite preview --port 4173 --strictPort
             url: http://localhost:4173/
-            test: node test/flow.cjs shots
-          - name: shots
+            test: node test/ui.cjs && node test/flow.cjs shots
+          - name: tokyo
             serve: npx vite --port 5173 --strictPort
             url: http://localhost:5173/
             test: node test/shots.cjs shots 960x540 shot:5900:60
+          - name: chongqing
+            serve: npx vite --port 5173 --strictPort
+            url: http://localhost:5173/
+            test: TRACK=chongqing node test/shots.cjs shots 960x540 cq:2120:60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,7 +48,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --no-shell chromium
+      # without --with-deps: the runner has Chrome's libraries, and the fonts it would add have taken over five minutes to arrive
+      - run: npx playwright install --no-shell chromium
       - name: Run ${{ matrix.name }} test
         run: |
           mkdir -p shots
