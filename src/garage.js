@@ -1,7 +1,7 @@
 // The vehicle selection dialog: five cards over the live scene, where the chosen machine is parked under an orbiting camera.
-import { VEHICLES, bestKey } from './vehicles.js'; import { text } from './glyphs.js'; import { fmt } from './hud.js';
+import { VEHICLES, bestKey } from './vehicles.js'; import { TRACK } from './track.js'; import { text } from './glyphs.js'; import { fmt } from './hud.js';
 const $ = id => document.getElementById(id), el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
-export const readBest = v => { try { return +localStorage.getItem(bestKey(v)) || null; } catch { return null; } };
+export const readBest = (v, track = TRACK.id) => { try { return +localStorage.getItem(bestKey(v, track)) || null; } catch { return null; } };
 const ROWS = [ // label, value, share of the bar
   ['0 to 100 km/h', v => v.stats.t100.toFixed(1) + ' s', v => (3.1 - v.stats.t100) / 1.5], ['Top speed', v => v.stats.vmax + ' km/h', v => (v.stats.vmax - 200) / 200],
   ['Cornering', v => v.stats.g.toFixed(1) + ' g', v => (v.stats.g - 1.2) / .95], ['Full boost', v => (1 / v.drain).toFixed(1) + ' s', v => 1 / v.drain / 9]];
@@ -19,7 +19,7 @@ export function buildGarage({ onPick, onDrive, onBack }) {
   for (const [label] of ROWS) { const d = el('div'), dt = el('dt', '', label), dd = el('dd'), b = el('i'); d.append(dt, dd, b); $('stats').append(d); bars.push({ dd, b }); }
   const show = v => {
     const cv = $('vname'), c = cv.getContext('2d'); cv.width = 1300; cv.height = 150; text(c, v.name, 30, 16, 112, { w: 66, lw: 11, gap: 27, color: '#fff', slant: .16 }); cv.setAttribute('aria-label', v.name);
-    $('vkind').textContent = v.kind; $('vfacts').textContent = `${Math.round(v.power / 1000).toLocaleString('en')} kW, ${v.mass.toLocaleString('en')} kg`; $('vblurb').textContent = v.blurb; const b = readBest(v); $('vbest').textContent = b ? 'Best lap ' + fmt(b) : 'No lap set yet';
+    $('vkind').textContent = v.kind; $('vfacts').textContent = `${Math.round(v.power / 1000).toLocaleString('en')} kW, ${v.mass.toLocaleString('en')} kg`; $('vblurb').textContent = v.blurb; const b = readBest(v); $('vbest').textContent = b ? `Best lap ${fmt(b)}, ${TRACK.name}` : `No lap set yet in ${TRACK.name}`;
     ROWS.forEach(([, val, share], i) => { bars[i].dd.textContent = val(v); bars[i].b.style.setProperty('--v', Math.max(.05, Math.min(1, share(v))).toFixed(3)); });
   };
   const status = (s, f = 0) => { $('gstat').textContent = s; $('garage').style.setProperty('--load', f); $('gdrive').disabled = !!busy; };

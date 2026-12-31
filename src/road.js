@@ -1,7 +1,7 @@
 // Wet asphalt with planar reflections on a plane that follows the road under the car.
 import * as THREE from 'three/webgpu';
 import { attribute, positionWorld, cameraPosition, vec2, vec3, vec4, float, Fn, normalize, dot, floor, fract, fwidth, smoothstep, mix, max, min, abs, select, texture, step, sin, exp, pow, length, uv, screenUV, screenCoordinate, varying, sqrt } from 'three/tsl';
-import { U, noise, hash, hash3, haze, fogged, LAYER } from './common.js';
+import { U, M, noise, hash, hash3, haze, fogged, LAYER } from './common.js';
 import { T, HALF, LAMP, frame, START, TUNNEL, inRange, lampColor } from './track.js';
 
 export class Mirror { // reflection camera; copes with sloped and banked road by re-fitting its plane every frame
@@ -65,7 +65,7 @@ export function buildRoad(scene, mirror) {
     const refl = select(U.mirrorOn.greaterThan(.5), mirrorSample(mirror.rt.texture, off, rough, 5), haze(vec3(0, .3, 0)));
     const spec = refl.mul(F).add(lampI.mul(spc).mul(F.mul(.6).add(.05)).mul(22));
     // reflective studs along both edges
-    const stud = smoothstep(.09, .05, length(vec2(abs(d).sub(HALF - .32), fract(s.div(7)).sub(.5).mul(7)).mul(vec2(1, .5)))), studC = vec3(.12, .75, 1).mul(stud).mul(3.2);
+    const stud = smoothstep(.09, .05, length(vec2(abs(d).sub(HALF - .32), fract(s.div(7)).sub(.5).mul(7)).mul(vec2(1, .5)))), studC = M.edge[2].mul(stud).mul(3.2);
     return vec4(fogged(diff.add(spec).add(studC), P), 1);
   })();
   const road = new THREE.Mesh(g, m); road.frustumCulled = false; road.name = 'road'; road.renderOrder = -2; scene.add(road);
