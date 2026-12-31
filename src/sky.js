@@ -5,7 +5,7 @@ import { U, M, noise, hash, haze, transmit, fogged, LAYER } from './common.js';
 import { T, TRACK, LAMP, at, TUNNEL, inRange, lampColor } from './track.js';
 import { mirrorSample } from './road.js';
 import { LANE } from './city.js';
-import { LEVEL } from './terrain.js';
+import { LEVEL, waterSheet } from './terrain.js';
 
 const add = (o = {}) => { const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, ...o }); m.fog = false; return m; };
 export function buildSky(scene, mirror, G, land) {
@@ -61,7 +61,7 @@ function hillside(scene, geometry, water) {
     const lit = wall.mul(exp(fract(P.y.div(8)).mul(-3)).mul(2.6).add(.5)).add(M.tint[0].mul(course).mul(.10)), slope = mix(lit, trees, smoothstep(.42, .56, n.r.mul(.5).add(n2.r.mul(.5))));
     const low = trees.add(street(P.x, P.z).add(street(P.z, P.x)).mul(smoothstep(.93, .985, N.y))).add(mix(M.tint[0], M.tint[1], smoothstep(.45, .7, n.r)).mul(lamp).mul(.55));
     return vec4(fogged(mix(slope, low, flat), P), 1); })());
-  const w = mesh(new THREE.PlaneGeometry(7400, 7400).rotateX(-Math.PI / 2), Fn(() => { const P = positionWorld; return vec4(fogged(water(P, normalize(cameraPosition.sub(P))), P), 1); })()); w.position.y = LEVEL; return root;
+  mesh(waterSheet(), Fn(() => { const P = positionWorld; return vec4(fogged(water(P, normalize(cameraPosition.sub(P))), P), 1); })()); return root;
 }
 
 /** Hologram dragons: a straight model, nose at x = 0, laid along a winding ring by the vertex shader */

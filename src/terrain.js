@@ -9,6 +9,15 @@ const X0 = -2000, Z0 = -1100, STEP = 12.5, NX = 321, NZ = 269;   // height grid
 export const bank = (x, z) => Math.abs(z - 740 - 40 * Math.sin(x * .0021)) - (115 + 45 * ss(-600, 900, x) + 520 * ss(1080, 1900, x));
 const hills = (x, z) => 16 + 15 * Math.sin(x * .0052 + 1) * Math.sin(z * .0061 + .5) + 9 * Math.sin(x * .013 + z * .009) + 150 * ss(1500, 2300, z) + 95 * ss(-380, -1050, z) + 90 * ss(-1350, -1950, x);
 
+/** The river: one flat sheet to the horizon, less a strip along the tunnel, which dips below the water. The hill hides the gap from outside. */
+export function waterSheet(half = 3700, w = 12) {
+  const L = [], R = [], put = s => { const l = at(s, -w, 0), r = at(s, w, 0); L.push(new THREE.Vector2(l[0], -l[2])); R.push(new THREE.Vector2(r[0], -r[2])); return Math.min(l[1], r[1]); };
+  for (let s = TUNNEL[0]; s < TUNNEL[1]; s += 6) put(s);
+  for (let s = TUNNEL[1]; put(s) < LEVEL + .5; s += 6);   // on past the portal, until the whole road is above the water
+  const sheet = new THREE.Shape([[-half, -half], [half, -half], [half, half], [-half, half]].map(p => new THREE.Vector2(...p))); sheet.holes.push(new THREE.Path([...L, ...R.reverse()]));
+  return new THREE.ShapeGeometry(sheet).rotateX(-Math.PI / 2).translate(0, LEVEL, 0);
+}
+
 /** height(x, z): ground a building can stand on. wet(x, z, margin): water, or too near it. geometry: null where the ground is flat. */
 export function buildGround() {
   if (!TRACK.river) { const [cx, cz, rx, rz] = TRACK.bay; return { height: () => 0, wet: (x, z, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1, geometry: null }; }
