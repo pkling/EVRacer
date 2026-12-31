@@ -7,8 +7,8 @@ const ROWS = [ // label, value, share of the bar
   ['Cornering', v => v.stats.g.toFixed(1) + ' g', v => (v.stats.g - 1.2) / .95], ['Full boost', v => (1 / v.drain).toFixed(1) + ' s', v => 1 / v.drain / 9]];
 
 /** onPick(spec, progress) loads and shows a vehicle; it resolves false if another pick overtook it. */
-export function buildGarage({ onPick, onDrive, onBack }) {
-  const cards = {}, bars = []; let busy = 0, seq = 0;
+export function buildGarage({ onPick, onSelect }) {
+  const cards = {}, bars = []; let busy = 0, seq = 0, current = null;
   for (const [type, label] of [['car', 'Cars'], ['bike', 'Motorcycles']]) {
     const set = el('fieldset'), row = el('div', 'cards'); set.append(el('legend', '', label), row);
     for (const v of VEHICLES.filter(v => v.type === type)) {
@@ -22,12 +22,12 @@ export function buildGarage({ onPick, onDrive, onBack }) {
     $('vkind').textContent = v.kind; $('vfacts').textContent = `${Math.round(v.power / 1000).toLocaleString('en')} kW, ${v.mass.toLocaleString('en')} kg`; $('vblurb').textContent = v.blurb; const b = readBest(v); $('vbest').textContent = b ? `Best lap ${fmt(b)}, ${TRACK.name}` : `No lap set yet in ${TRACK.name}`;
     ROWS.forEach(([, val, share], i) => { bars[i].dd.textContent = val(v); bars[i].b.style.setProperty('--v', Math.max(.05, Math.min(1, share(v))).toFixed(3)); });
   };
-  const status = (s, f = 0) => { $('gstat').textContent = s; $('garage').style.setProperty('--load', f); $('gdrive').disabled = !!busy; };
+  const status = (s, f = 0) => { $('gstat').textContent = s; $('garage').style.setProperty('--load', f); $('gselect').disabled = !!busy; };
   async function pick(v) {
     const n = busy = ++seq; show(v); cards[v.id].c.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); status('Loading ' + v.name);
-    try { const ok = await onPick(v, f => { if (n === busy) status('Loading ' + v.name, f); }); if (n !== busy || !ok) return; busy = 0; status(''); }
-    catch (e) { console.error(e); if (n === busy) status(`Could not load ${v.name}. Check your connection, then pick it again.`); cards[v.id].r.checked = false; }
+    try { const ok = await onPick(v, f => { if (n === busy) status('Loading ' + v.name, f); }); if (n !== busy || !ok) return; busy = 0; current = v; status(''); }
+    catch (e) { console.error(e); if (n !== busy) return; busy = 0; show(current); cards[current.id].r.checked = true; status(`Could not load ${v.name}. Check your connection, then pick it again.`); }
   }
-  $('gdrive').addEventListener('click', () => onDrive()); $('gback').addEventListener('click', () => onBack());
-  return { get ready() { return !busy; }, open(v) { busy = 0; status(''); show(v); cards[v.id].r.checked = true; cards[v.id].r.focus(); cards[v.id].c.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
+  $('gselect').addEventListener('click', () => onSelect());
+  return { get ready() { return !busy; }, open(v) { busy = 0; current = v; status(''); show(v); cards[v.id].r.checked = true; cards[v.id].r.focus(); cards[v.id].c.scrollIntoView({ block: 'nearest', inline: 'center' }); } };
 }
