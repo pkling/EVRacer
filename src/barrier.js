@@ -24,7 +24,7 @@ function material() {
     const bend = smoothstep(.0024, .006, abs(k)).mul(step(k.mul(side), 0)), ph = fract(s.div(2.6).sub(abs(h.sub(.55)).mul(1.5)).sub(U.time.mul(.9))), chev = smoothstep(.42, .46, ph).mul(smoothstep(.96, .92, ph)).mul(step(.36, h)).mul(step(h, .76)).mul(step(part, .5)).mul(step(.3, dot(N1, vIn))).mul(bend);
     const pulse = pow(fract(s.div(48).sub(U.time.mul(1.9))), 6).mul(3).add(1), led = mix(M.edge[0], M.edge[1], smoothstep(-.002, .002, k.mul(side).negate().sub(.0022)));
     const steel = mix(vec3(.05, .052, .058), vec3(.13, .135, .145), C.z).mul(L.mul(1.6).add(haze(vec3(0, .3, 0)).mul(2)).add(red).add(vec3(.8, .9, 1).mul(beam))).mul(ao).add(min(lampSpec(P, N, V, float(.3)), 12).mul(C.z.mul(.12).add(.12)).mul(ao)).add(haze(R).mul(wet).mul(ao));
-    const stripe = mix(vec3(1, .36, .02), vec3(1, .05, .05), smoothstep(.006, .009, abs(k))).mul(chev).mul(3.6);
+    const stripe = mix(M.arrow[0], M.arrow[1], smoothstep(.006, .009, abs(k))).mul(chev).mul(3.6);
     const out = lit.add(stripe).toVar(); If(part.equal(1), () => out.assign(led.mul(3.4).mul(pulse))).ElseIf(part.equal(2), () => out.assign(lit.mul(.55).mul(ao.mul(.7).add(.3)))).ElseIf(part.equal(3), () => out.assign(alb.mul(.35).mul(vec3(.12, .08, .13)))).ElseIf(part.equal(4), () => out.assign(steel)).ElseIf(part.equal(5), () => out.assign(vec3(1, .34, .03).mul(beam.mul(1.6).add(.35))));
     return vec4(fogged(out, P), 1);
   })();
