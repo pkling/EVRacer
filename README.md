@@ -72,7 +72,8 @@ Boost drains the cyan bar. Drifting and braking refill it.
 - `src/garage.js`: the selection dialog. Models load when first picked.
 - `src/car.js`: car shading from a cube capture refreshed one face per frame, plus analytic lamp highlights and rain beads.
 - `src/physics.js`: 200 Hz rigid body, four struts, slip-angle tyres, aero, EV torque curve, drift assist, barrier impulses. Motorcycles run on a narrow stabilised chassis with the balancing lean drawn on top.
-- `src/post.js`: per-pixel motion blur (wheels blur by their own spin), light scattering, bloom, ACES, FXAA.
+- `src/post.js`: per-pixel motion blur (wheels blur by their own spin), light scattering, bloom, ACES, FXAA, sharpening.
+- `src/adapt.js`: lowers render resolution when the GPU falls behind and restores it when it can.
 - `src/audio.js`: motor, inverter, tyres, wind, rain and passing lamps, all synthesised.
 
 ## Rebuild assets and test
