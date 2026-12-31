@@ -23,7 +23,7 @@ Needs a WebGPU browser (current Chrome, Edge or Safari). Add `?q=medium` or `?q=
 
 ## Tracks
 
-Pick one with **Choose track** on the title screen; the city changes behind the dialog. The choice is remembered, and each vehicle keeps a separate best lap on each track. Adding `?t=chongqing` to the address selects one directly, and it combines with `?v=`.
+Pick one with **Choose track** on the title screen; the city changes behind the dialog. **Select** returns to the title screen, where **Drive** starts the race. The choice is remembered, and each vehicle keeps a separate best lap on each track. Adding `?t=chongqing` to the address selects one directly, and it combines with `?v=`.
 
 | Id | Track | Length | What to expect |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Pick one with **Choose track** on the title screen; the city changes behind the 
 
 ## Vehicles
 
-Pick one with **Choose vehicle** on the title screen. The choice is remembered. Adding `?v=k4` (or any id below) to the address selects one directly.
+Pick one with **Choose vehicle** on the title screen, then **Select** to go back and **Drive**. The choice is remembered. Adding `?v=k4` (or any id below) to the address selects one directly.
 
 | Id | Vehicle | Type | 0 to 100 km/h | Top speed | Cornering | Full boost |
 | --- | --- | --- | --- | --- | --- | --- |

@@ -67,13 +67,13 @@ fieldset{border:0;padding:0;min-width:min-content;flex:3 1 0;max-width:798px}fie
 <section id="tracks" role="dialog" aria-modal="true" aria-labelledby="ttitle">
   <h2 id="ttitle">Choose your track</h2>
   <div id="tcards" role="radiogroup" aria-labelledby="ttitle"></div>
-  <div id="tfoot"><div class="pair"><button id="tdrive" class="slab red">Drive</button><button id="tback" class="slab dark">Back</button></div><p id="tstat" class="stat" role="status"></p><p class="keys">Arrow keys to compare, Enter to drive</p></div>
+  <div id="tfoot"><button id="tselect" class="slab red">Select</button><p id="tstat" class="stat" role="status"></p><p class="keys">Arrow keys to compare, Enter to select</p></div>
 </section>
 <section id="garage" role="dialog" aria-modal="true" aria-labelledby="gtitle">
   <h2 id="gtitle">Choose your vehicle</h2>
   <div id="about"><canvas id="vname" role="img"></canvas><p id="vline"><span id="vkind"></span><span id="vfacts"></span></p><p id="vblurb"></p><dl id="stats"></dl><p id="vbest"></p></div>
   <div id="lineup"></div>
-  <div id="gfoot"><div class="pair"><button id="gdrive" class="slab red">Drive</button><button id="gback" class="slab dark">Back</button></div><p id="gstat" class="stat" role="status"></p><p class="keys">Arrow keys to compare, Enter to drive, drag to look around</p></div>
+  <div id="gfoot"><button id="gselect" class="slab red">Select</button><p id="gstat" class="stat" role="status"></p><p class="keys">Arrow keys to compare, Enter to select, drag to look around</p></div>
 </section>
 <div id="load"><p id="stage">Starting</p><div id="track"><div id="bar"></div></div></div>
 <script type="module" src="./src/main.js"></script>
