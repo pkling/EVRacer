@@ -62,6 +62,7 @@ Boost drains the cyan bar. Drifting and braking refill it.
 - `blender/chongqing.py`: Chongqing's eight building designs, lacquer gate, arch bridge, monorail, cableway, lanterns, tunnel portal and hologram dragon, built with the tools in `city.py`.
 - `blender/signs.py`: Tokyo's screens and neon signs, the title wordmark and the page icon, built in 3D and rendered with Cycles. `blender/signs_chongqing.py` makes Chongqing's, with the characters drawn stroke by stroke in `blender/hanzi.py`.
 - `src/tracks.js`: every track's data: the course, its zones, colours, landmarks and files. `src/track.js` turns the chosen one into the road.
+- `src/assets.js`: addresses of the files in `public/assets/`, each with a version from `vite.config.js`, so browsers never reuse an old copy.
 - `src/tracklist.js`: the track dialog. A city's files load when it is first picked.
 - `src/terrain.js`: Chongqing's ground. Terraced hills cut to fit the road, the river, and the hillside over the tunnel.
 - `src/bridge.js`: strings each bridge cable from its tower to the deck edge where the road actually bends. Dimensions are shared with Blender through `src/bridge.json`.

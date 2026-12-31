@@ -1,5 +1,5 @@
 // The vehicle selection dialog: five cards over the live scene, where the chosen machine is parked under an orbiting camera.
-import { VEHICLES, bestKey } from './vehicles.js'; import { TRACK } from './track.js'; import { text } from './glyphs.js'; import { fmt } from './hud.js';
+import { asset } from './assets.js'; import { VEHICLES, bestKey } from './vehicles.js'; import { TRACK } from './track.js'; import { text } from './glyphs.js'; import { fmt } from './hud.js';
 const $ = id => document.getElementById(id), el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 export const readBest = (v, track = TRACK.id) => { try { return +localStorage.getItem(bestKey(v, track)) || null; } catch { return null; } };
 const ROWS = [ // label, value, share of the bar
@@ -12,7 +12,7 @@ export function buildGarage({ onPick, onSelect }) {
   for (const [type, label] of [['car', 'Cars'], ['bike', 'Motorcycles']]) {
     const set = el('fieldset'), row = el('div', 'cards'); set.append(el('legend', '', label), row);
     for (const v of VEHICLES.filter(v => v.type === type)) {
-      const c = el('label', 'card'), r = el('input'), im = el('img'); r.type = 'radio'; r.name = 'vehicle'; r.value = v.id; im.src = import.meta.env?.BASE_URL + 'assets/' + v.file.replace('.glb', '.webp'); im.alt = ''; im.draggable = false; im.width = 280; im.height = 130;
+      const c = el('label', 'card'), r = el('input'), im = el('img'); r.type = 'radio'; r.name = 'vehicle'; r.value = v.id; im.src = asset(v.file.replace('.glb', '.webp')); im.alt = ''; im.draggable = false; im.width = 280; im.height = 130;
       c.append(r, im, el('span', 'name', v.name), el('span', 'kind', v.kind)); row.append(c); cards[v.id] = { c, r }; r.addEventListener('change', () => pick(v)); }
     $('lineup').append(set);
   }

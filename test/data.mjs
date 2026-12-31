@@ -1,5 +1,5 @@
 // The facts that are written down twice must agree: data against files, README, Blender scripts and the typeface. node test/data.mjs
-import { readFileSync, statSync } from 'node:fs'; import { VEHICLES, byId } from '../src/vehicles.js'; import { TRACKS, trackById } from '../src/tracks.js'; import { strokes } from '../src/glyphs.js'; import { fmt } from '../src/hud.js';
+import { readFileSync, readdirSync, statSync } from 'node:fs'; import { VEHICLES, byId } from '../src/vehicles.js'; import { TRACKS, trackById } from '../src/tracks.js'; import { strokes } from '../src/glyphs.js'; import { fmt } from '../src/hud.js';
 const root = new URL('../', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8'), size = p => { try { return statSync(new URL('public/assets/' + p, root)).size; } catch { return 0; } };
 let bad = 0; const ok = (n, p, why = '') => { if (!p) bad++; console.log(p ? 'ok  ' : 'FAIL', n, p ? '' : why); }, same = (n, a, b) => ok(n, JSON.stringify(a) === JSON.stringify(b), `${JSON.stringify(a)} should be ${JSON.stringify(b)}`);
 const readme = read('README.md'), parts = read('blender/parts.py'), scripts = JSON.parse(read('package.json')).scripts, row = id => readme.split('\n').find(l => l.startsWith(`| \`${id}\` |`))?.split('|').slice(1, -1).map(c => c.trim());
@@ -23,4 +23,7 @@ same('vehicle ids are unique', new Set(VEHICLES.map(v => v.id)).size, VEHICLES.l
 same('track ids are unique', new Set(TRACKS.map(t => t.id)).size, TRACKS.length); for (const t of TRACKS) same('trackById ' + t.id, trackById(t.id).id, t.id); same('unknown track', trackById('gone').id, TRACKS[0].id);
 for (const t of TRACKS) ok(t.id + ' has a view in test/covers.cjs', new RegExp(`\\b${t.id}: \\{`).test(read('test/covers.cjs')), 'add one to VIEW');
 for (const f of ['car.py', 'cars.py k4', 'cars.py s9', 'bikes.py vx1', 'bikes.py lr2', 'city.py', 'chongqing.py', 'signs.py', 'signs_chongqing.py']) ok('npm run assets runs ' + f, scripts.assets.includes('blender/' + f)); ok('icon is drawn after its car', scripts.assets.indexOf('blender/car.py') < scripts.assets.indexOf('blender/signs.py'));
+// addresses carry a version, or browsers keep showing the old file after an update: see Caching in CLAUDE.md
+for (const f of readdirSync(new URL('src/', root)).filter(f => f.endsWith('.js') && f !== 'assets.js')) ok(f + ' gets addresses from asset()', !/BASE_URL|['"`/]assets\/|serviceWorker/.test(read('src/' + f)), 'an address without a version');
+ok('index.html has no url() to a file', !/url\((?!\s*['"]?(data:|#))/.test(read('index.html')), 'nothing adds a version there');
 process.exit(bad ? 1 : 0);

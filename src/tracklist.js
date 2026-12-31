@@ -1,5 +1,5 @@
 // The track selection dialog: one card per city over the live scene, which changes to whichever is picked.
-import { TRACKS } from './tracks.js'; import { readBest } from './garage.js'; import { fmt } from './hud.js';
+import { asset } from './assets.js'; import { TRACKS } from './tracks.js'; import { readBest } from './garage.js'; import { fmt } from './hud.js';
 const $ = id => document.getElementById(id), el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 /** onPick(track, status) builds and shows a city; it resolves false if another pick overtook it. */
@@ -7,7 +7,7 @@ export function buildTrackList({ onPick, onSelect }) {
   const cards = {}; let busy = 0, seq = 0, current = null;
   for (const t of TRACKS) {
     const c = el('label', 'tcard'), r = el('input'), im = el('img'), h = el('span', 'tname', t.name), n = el('span', 'native', t.native), best = el('span', 'tbest'); r.type = 'radio'; r.name = 'track'; r.value = t.id; r.setAttribute('aria-describedby', 'tb-' + t.id);
-    im.src = import.meta.env?.BASE_URL + `assets/track-${t.id}.webp`; im.alt = ''; im.draggable = false; im.width = 800; im.height = 340; n.lang = t.lang; const p = el('span', 'tblurb', t.blurb); p.id = 'tb-' + t.id;
+    im.src = asset(`track-${t.id}.webp`); im.alt = ''; im.draggable = false; im.width = 800; im.height = 340; n.lang = t.lang; const p = el('span', 'tblurb', t.blurb); p.id = 'tb-' + t.id;
     h.append(n); c.append(r, im, h, el('span', 'tkind', `${t.kind}, ${t.km.toFixed(1)} km`), p, best); $('tcards').append(c); cards[t.id] = { c, r, best }; r.addEventListener('change', () => pick(t)); }
   const status = (s, f = 0) => { $('tstat').textContent = s; $('tracks').style.setProperty('--load', f); $('tselect').disabled = !!busy; };
   async function pick(t) {

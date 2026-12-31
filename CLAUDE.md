@@ -79,6 +79,21 @@ python3 blender/cars.py k4     # or just one piece; commands are in package.json
 - When a model's size changes, update `bytes` in `src/vehicles.js`, or the figure beside the city's file in `src/tracks.js`. The loading bar uses them, and `npm test` allows them to be 3% out.
 - Everything is made in this repository, and the README says so. Don't bring in outside models, textures, fonts or audio without asking the owner.
 
+## Caching: every file needs a version
+
+GitHub Pages lets browsers reuse a saved file for ten minutes, and a hard refresh does not reload pictures or models the game asks for later. So an address must change whenever its file does:
+
+- Files in `public/` keep their names, so `vite.config.js` adds a hash of the contents: `track-tokyo.webp?v=1a2b3c4d`. Nothing needs bumping by hand.
+- In `src/`, get the address of anything in `public/assets/` from `asset('name')` in `src/assets.js`. Never write `assets/...` or `BASE_URL` yourself, and don't put `url(...)` to such a file in CSS: nothing adds a version there.
+- In `index.html`, a plain `src` or `href` is enough; the build adds the version.
+- Scripts are bundled by Vite, which puts a hash in their names. Don't turn that off.
+- Don't add a service worker or another cache without asking the owner.
+- In browser tests, end a file pattern with `*` (`**/k4.glb*`), or it will not match.
+
+`npm test` looks for addresses in `src/` and `index.html` that skip this, and `test/ui.cjs` checks what the built game really asks for. `index.html` itself can't have a version, so a new release can take ten minutes to reach someone who has just played.
+
+After a deploy, if someone sees an old picture, compare the file on the site with the one on `main` before changing anything.
+
 ## Keep in step
 
 - Vehicle data lives in `src/vehicles.js`. If handling changes, update `stats` there and the README table; `npm test` checks both.
