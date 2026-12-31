@@ -24,6 +24,16 @@ TRACK=chongqing node test/shots.cjs /tmp/shots 960x540 cq:2120:60
 
 CI (`.github/workflows/test.yml`, Node 22) runs all of these on every pull request. A push to `main` runs them again and then deploys to GitHub Pages, so merging to `main` publishes the game.
 
+## README: the play link comes first
+
+`README.md` must open with the title, then this line on its own, before any description, badge, picture or other text:
+
+```markdown
+**[▶ Play it in your browser](https://pkling.github.io/EVRacer/)**
+```
+
+Keep it there through every README edit. If the site's address changes, update the link in the README and here in the same commit.
+
 ## Licences: update them with every dependency change
 
 The game is MIT. Third-party notices ship with it, so whenever a dependency is added, removed or upgraded, update these in the same commit:
