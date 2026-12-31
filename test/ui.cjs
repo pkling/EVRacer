@@ -72,6 +72,7 @@ const GROUPS = {
 const focus = p => p.evaluate(() => document.activeElement.value), booted = async p => { await p.waitForFunction('window.__ready'); await p.evaluate(() => __game.leave()); };   // ?test starts in race mode: go to the title screen
 (async () => { const b = await launch(), names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(GROUPS), errs = []; let i = 0;
   const work = async () => { while (i < names.length) { const g = names[i++], c = checks(), ctx = await b.newContext({ viewport: { width: 960, height: 540 } }), t = Date.now(), log = [];
-    const page = async allow => { const p = await ctx.newPage(); p.setDefaultTimeout(60000); c.watch(p, allow); return p; }, open = async (query = '', allow) => { const p = await page(allow); await p.goto(PREVIEW + '?test&fixed&q=low' + query); await booted(p); return p; };
+    // The route matches nothing. It turns interception on before the page loads: turned on later, the browser can let the next request through.
+    const page = async allow => { const p = await ctx.newPage(); p.setDefaultTimeout(60000); c.watch(p, allow); await p.route('**/no-such-file', r => r.abort()); return p; }, open = async (query = '', allow) => { const p = await page(allow); await p.goto(PREVIEW + '?test&fixed&q=low' + query); await booted(p); return p; };
     try { await GROUPS[g]({ ...c, page, open }); } catch (e) { c.errs.push(e.message.slice(0, 600)); } console.log(`-- ${g}`, Date.now() - t, 'ms'); errs.push(...c.errs.map(e => `${g}: ${e}`)); await ctx.close(); } };
   await Promise.all([work(), work(), work()]); await b.close(); console.log(errs.length ? errs.join('\n') : 'ui ok'); process.exit(errs.length ? 1 : 0); })().catch(e => { console.error(e); process.exit(1); });
